@@ -339,6 +339,23 @@ class BackendTester:
             await self.log_test("Telegram Bot Token Validation", False, f"Error: {str(e)}")
             return False
 
+    async def test_clear_analyses(self):
+        """Test clearing analyses (cleanup)"""
+        try:
+            response = await self.client.delete(f"{BACKEND_URL}/analyses")
+            
+            if response.status_code == 200:
+                data = response.json()
+                await self.log_test("Clear Analyses", True, f"Cleanup successful: {data.get('message', '')}")
+                return True
+            else:
+                await self.log_test("Clear Analyses", False, f"Status: {response.status_code}")
+                return False
+                
+        except Exception as e:
+            await self.log_test("Clear Analyses", False, f"Error: {str(e)}")
+            return False
+
     async def run_all_tests(self):
         """Run all backend tests"""
         print("🚀 Starting Comprehensive Backend Testing for Telegram Bot Bet365 System")
