@@ -462,6 +462,29 @@ const BotDashboard = () => {
               </div>
             </div>
             
+            {/* API Verification Result */}
+            {lastAnalysisResult.api_verification && (
+              <div className="mt-4">
+                <div className={`p-3 rounded-lg border ${
+                  lastAnalysisResult.api_verification.found 
+                    ? 'bg-green-50 border-green-200' 
+                    : lastAnalysisResult.api_verification.status === 'skipped'
+                    ? 'bg-blue-50 border-blue-200'
+                    : 'bg-yellow-50 border-yellow-200'
+                }`}>
+                  <h4 className="font-semibold text-sm mb-1">Verificação na API:</h4>
+                  <p className="text-sm">{lastAnalysisResult.api_verification.reason}</p>
+                  {lastAnalysisResult.api_verification.game_details && (
+                    <div className="mt-2 text-xs text-gray-600">
+                      <p>Status: {lastAnalysisResult.api_verification.game_details.status} | 
+                         Placar: {lastAnalysisResult.api_verification.game_details.score} | 
+                         {lastAnalysisResult.api_verification.game_details.minute}min</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+            
             {/* Recommendation Status */}
             <div className="mt-6 text-center">
               <div className={`inline-flex items-center px-6 py-3 rounded-lg text-lg font-bold ${
