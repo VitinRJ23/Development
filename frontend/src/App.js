@@ -84,6 +84,24 @@ const BotDashboard = () => {
     }
   };
 
+  const loadResultsStats = async () => {
+    try {
+      const response = await axios.get(`${API}/results-stats`);
+      setResultsStats(response.data);
+    } catch (error) {
+      console.error('Erro ao carregar estatísticas:', error);
+    }
+  };
+
+  const loadSystemMode = async () => {
+    try {
+      const response = await axios.get(`${API}/system-mode`);
+      setSystemMode(response.data.mode);
+    } catch (error) {
+      console.error('Erro ao carregar modo do sistema:', error);
+    }
+  };
+
   const configureBot = async () => {
     setLoading(true);
     try {
