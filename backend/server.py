@@ -523,7 +523,7 @@ async def manual_check():
 @api_router.get("/telegram/messages")
 async def get_telegram_messages(limit: int = 50):
     """Lista mensagens enviadas via Telegram"""
-    messages = await db.telegram_messages.find().sort('sent_at', -1).limit(limit).to_list(limit)
+    messages = await db.telegram_messages.find({}, {'_id': 0}).sort('sent_at', -1).limit(limit).to_list(limit)
     return messages
 
 @api_router.delete("/analyses")
