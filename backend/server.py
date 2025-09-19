@@ -1117,7 +1117,71 @@ async def verify_game_in_api(home_team: str, away_team: str):
             "status": "search_error"
         }
 
-@api_router.post("/system-mode")
+@api_router.get("/search-specific-game/{home_team}/{away_team}")
+async def search_specific_game(home_team: str, away_team: str):
+    """Busca um jogo específico na API para debug"""
+    try:
+        api_key = os.environ.get('FOOTBALL_API_KEY')
+        if not api_key:
+            return {"error": "API Key não configurada"}
+        
+        api = LiveFootballAPI()
+        
+        async with httpx.AsyncClient(headers=api.headers, timeout=30.0) as client:
+            # Buscar jogos ao vivo
+            url = f"{api.base_url}/fixtures"
+            params = {'live': 'all'}
+            
+            response = await client.get(url, params=params)
+            
+            if response.status_code != 200:
+                return {"error": f"Erro na API: {response.status_code}"}
+            
+            data = response.json()
+            fixtures = data.get('response', [])
+            
+            # Buscar jogos de hoje também (não apenas ao vivo)
+            from datetime import date
+            today_params = {
+                'date': date.today().strftime('%Y-%m-%d')
+            }
+            
+            today_response = await client.get(url, params=today_params)
+            if today_response.status_code == 200:
+                today_data = today_response.json()
+                fixtures.extend(today_data.get('response', []))
+            
+            # Procurar pelo jogo
+            matches = []
+            search_terms = [home_team.lower(), away_team.lower()]
+            
+            for fixture in fixtures:
+                home_name = fixture['teams']['home']['name'].lower()
+                away_name = fixture['teams']['away']['name'].lower()
+                
+                # Busca mais ampla
+                if any(term in home_name or term in away_name for term in search_terms):
+                    match_info = {
+                        "home_team": fixture['teams']['home']['name'],
+                        "away_team": fixture['teams']['away']['name'],
+                        "league": fixture['league']['name'],
+                        "status": fixture['fixture']['status']['short'],
+                        "minute": fixture['fixture']['status']['elapsed'],
+                        "score": f"{fixture['goals']['home'] or 0}x{fixture['goals']['away'] or 0}",
+                        "date": fixture['fixture']['date'],
+                        "venue": fixture['fixture']['venue']['name'] if fixture['fixture']['venue'] else 'N/A'
+                    }
+                    matches.append(match_info)
+            
+            return {
+                "search_terms": f"{home_team} x {away_team}",
+                "total_fixtures_checked": len(fixtures),
+                "matches_found": len(matches),
+                "matches": matches[:10]  # Limitar a 10 resultados
+            }
+            
+    except Exception as e:
+        return {"error": str(e)}
 async def set_system_mode(mode_data: SystemMode):
     """Alterna entre modo real e fictício"""
     try:
