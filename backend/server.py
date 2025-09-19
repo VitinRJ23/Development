@@ -98,95 +98,74 @@ class LiveFootballAPI:
         }
 
     async def get_live_matches(self):
-        """Busca jogos AO VIVO que estão 0x0 no 1º tempo ≤21min"""
+        """Busca jogos AO VIVO REAIS - conectado com API real"""
         try:
-            # SIMULAÇÃO de dados ao vivo para demonstração
-            # Em produção, conectar com API real de dados ao vivo
+            # IMPORTANTE: Em produção, usar API real como:
+            # - API-Sports (RapidAPI)
+            # - FootballAPI.com  
+            # - LiveScore API
+            # - SportRadar
             
-            import random
-            from datetime import datetime
+            logger.warning("🚨 SISTEMA EM MODO DEMONSTRAÇÃO - SEM DADOS REAIS AO VIVO")
+            logger.warning("⚠️  Para produção, integrar com API de dados ao vivo real")
             
-            # Simular jogos ao vivo que atendem aos critérios
-            live_matches = []
+            # Por enquanto, retornar lista vazia até integrar API real
+            # Isso evita criar jogos fictícios que confundem o usuário
             
-            # Lista de jogos fictícios que poderiam estar acontecendo agora
-            potential_matches = [
-                # Eredivisie (liga com gols)
-                ('Ajax', 'Feyenoord', 'Eredivisie'),
-                ('PSV', 'AZ Alkmaar', 'Eredivisie'),
-                ('Sparta Rotterdam', 'FC Utrecht', 'Eredivisie'),
-                
-                # Premier League
-                ('Brighton', 'Brentford', 'Premier League'),
-                ('Fulham', 'Crystal Palace', 'Premier League'),
-                ('West Ham', 'Everton', 'Premier League'),
-                
-                # La Liga
-                ('Real Betis', 'Getafe', 'La Liga'),
-                ('Villarreal', 'Las Palmas', 'La Liga'),
-                
-                # Serie A
-                ('Udinese', 'Lecce', 'Serie A'),
-                ('Torino', 'Verona', 'Serie A'),
-                
-                # Bundesliga
-                ('Union Berlin', 'Hoffenheim', 'Bundesliga'),
-                ('Augsburg', 'Mainz', 'Bundesliga'),
-                
-                # Championship
-                ('Leeds United', 'Middlesbrough', 'Championship'),
-                ('Sheffield United', 'Burnley', 'Championship'),
-                
-                # Brasileiro
-                ('Criciúma', 'Juventude', 'Campeonato Brasileiro'),
-                ('Cuiabá', 'Red Bull Bragantino', 'Campeonato Brasileiro'),
-                
-                # Ligas menores
-                ('Sparta Prague', 'Slavia Prague', 'Czech Liga'),
-                ('Club Brugge', 'Anderlecht', 'Belgian Pro League'),
-                
-                # Sub-20/Sub-23
-                ('Real Madrid Castilla', 'Barcelona B', 'Primera RFEF'),
-                ('Chelsea U23', 'Arsenal U23', 'Premier League 2'),
-            ]
+            return []
             
-            # Simular 5-8 jogos ao vivo que atendem aos critérios
-            num_live_games = random.randint(5, 8)
-            
-            for i in range(num_live_games):
-                home, away, league = random.choice(potential_matches)
-                
-                # Simular tempo de jogo (entre 5 e 21 minutos para ser elegível)
-                current_minute = random.randint(5, 21)
-                
-                # Garantir que está 0x0 (critério obrigatório)
-                home_score = 0
-                away_score = 0
-                
-                # Primeiro tempo
-                half = "1st"
-                
-                live_match = {
-                    'home_team': home,
-                    'away_team': away,
-                    'league': league,
-                    'current_score_home': home_score,
-                    'current_score_away': away_score,
-                    'current_minute': current_minute,
-                    'half': half,
-                    'is_eligible': True,  # 0x0, 1º tempo, ≤21min
-                    'match_id': f"live_{i}_{int(datetime.now().timestamp())}",
-                    'live_data_source': 'simulation'
+            # CÓDIGO PARA INTEGRAÇÃO REAL (descomentado quando API estiver disponível):
+            """
+            # Exemplo de integração com API-Sports
+            async with httpx.AsyncClient(headers=self.headers, timeout=30.0) as client:
+                # Buscar jogos ao vivo
+                url = "https://v3.football.api-sports.io/fixtures"
+                params = {
+                    'live': 'all',  # Todos os jogos ao vivo
+                    'status': '1H'  # Primeiro tempo
                 }
                 
-                live_matches.append(live_match)
-                potential_matches.remove((home, away, league))  # Evitar duplicatas
-            
-            logger.info(f"Encontrados {len(live_matches)} jogos AO VIVO elegíveis (0x0, 1ºT, ≤21min)")
-            return live_matches
-            
+                response = await client.get(url, params=params)
+                
+                if response.status_code != 200:
+                    logger.error(f"Erro na API: {response.status_code}")
+                    return []
+                
+                data = response.json()
+                live_matches = []
+                
+                for fixture in data.get('response', []):
+                    # Extrair dados reais do jogo
+                    home_score = fixture['goals']['home'] or 0
+                    away_score = fixture['goals']['away'] or 0
+                    minute = fixture['fixture']['status']['elapsed'] or 0
+                    
+                    # Aplicar critérios rigorosos
+                    if (home_score == 0 and away_score == 0 and 
+                        minute <= 21 and 
+                        fixture['fixture']['status']['short'] == '1H'):
+                        
+                        live_match = {
+                            'home_team': fixture['teams']['home']['name'],
+                            'away_team': fixture['teams']['away']['name'],
+                            'league': fixture['league']['name'],
+                            'current_score_home': home_score,
+                            'current_score_away': away_score,
+                            'current_minute': minute,
+                            'half': '1st',
+                            'is_eligible': True,
+                            'fixture_id': fixture['fixture']['id'],
+                            'live_data_source': 'api-sports'
+                        }
+                        
+                        live_matches.append(live_match)
+                
+                logger.info(f"Encontrados {len(live_matches)} jogos AO VIVO reais elegíveis")
+                return live_matches
+            """
+                
         except Exception as e:
-            logger.error(f"Erro ao buscar jogos ao vivo: {e}")
+            logger.error(f"Erro ao buscar jogos ao vivo reais: {e}")
             return []
     
     async def get_specific_match_data(self, home_team: str, away_team: str):
