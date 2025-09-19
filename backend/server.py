@@ -956,7 +956,13 @@ async def add_manual_game(manual_input: ManualGameInput):
         
         # Analisar o jogo
         analyzer = FootballAnalyzer()
-        analysis = await analyzer.analyze_live_match(manual_match)
+        
+        # Obter configurações atuais
+        settings = await db.bot_settings.find_one({})
+        threshold = settings.get('min_probability_threshold', 0.75) if settings else 0.75
+        min_odd = settings.get('min_odd_threshold', 1.5) if settings else 1.5
+        
+        analysis = await analyzer.analyze_live_match(manual_match, threshold)
         
         if analysis:
             # Salvar análise
@@ -967,13 +973,13 @@ async def add_manual_game(manual_input: ManualGameInput):
             recommendation_reason = ""
             
             if analysis.recommended:
-                recommendation_reason = f"Probabilidade {analysis.probability_score:.1%} ≥ {threshold:.1%} e odd {analysis.recommended_odd:.2f} adequada"
+                recommendation_reason = f"Probabilidade {analysis.probability_score:.1%} ≥ {threshold:.1%} e odd {analysis.recommended_odd:.2f} ≥ {min_odd:.1f}"
             else:
                 reasons = []
                 if analysis.probability_score < threshold:
                     reasons.append(f"Probabilidade {analysis.probability_score:.1%} < {threshold:.1%}")
-                if analysis.recommended_odd < 1.5:
-                    reasons.append(f"Odd {analysis.recommended_odd:.2f} < 1.5")
+                if analysis.recommended_odd < min_odd:
+                    reasons.append(f"Odd {analysis.recommended_odd:.2f} < {min_odd:.1f}")
                 elif analysis.recommended_odd > 2.5:
                     reasons.append(f"Odd {analysis.recommended_odd:.2f} > 2.5")
                 
