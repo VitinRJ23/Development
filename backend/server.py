@@ -360,14 +360,14 @@ class MultiAPIFootballManager:
             
             async with httpx.AsyncClient(headers=headers, timeout=15.0) as client:
                 response = await client.get(f"{self.football_data_url}/matches", 
-                                          params={'status': 'LIVE'})
+                                          params={'status': 'IN_PLAY'})
                 
                 if response.status_code == 200:
                     data = response.json()
                     
                     for game in data.get('matches', []):
-                        # Verificar se está em andamento
-                        if game.get('status') != 'LIVE':
+                        # Verificar se está em andamento (IN_PLAY ou PAUSED)
+                        if game.get('status') not in ['IN_PLAY', 'PAUSED']:
                             continue
                         
                         match = {
