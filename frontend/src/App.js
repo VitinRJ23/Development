@@ -159,13 +159,18 @@ const BotDashboard = () => {
 
     setLoading(true);
     try {
-      await axios.post(`${API}/manual-game`, {
+      const response = await axios.post(`${API}/manual-game`, {
         game_text: manualGame,
         league: manualLeague,
         current_minute: 15
       });
-      setStatus(`✅ Jogo adicionado e analisado com sucesso!`);
+      
+      // Armazenar resultado da análise
+      setLastAnalysisResult(response.data);
+      
+      setStatus(`✅ ${response.data.message}`);
       setManualGame('');
+      
       setTimeout(() => {
         loadAnalyses();
         loadRecommendedAnalyses();
