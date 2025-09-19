@@ -1732,9 +1732,9 @@ async def get_api_status():
                     "status": "✅ Configurada" if multi_api.api_futebol_br_key else "❌ Não configurada"
                 },
                 "SportMonks": {
-                    "configured": bool(multi_api.sportmonks_key),
+                    "configured": bool(multi_api.sportmonks_token),
                     "url": multi_api.sportmonks_url,
-                    "status": "✅ Configurada" if multi_api.sportmonks_key else "❌ Não configurada"
+                    "status": "✅ Configurada" if multi_api.sportmonks_token else "❌ Não configurada"
                 },
                 "Football-Data.org": {
                     "configured": bool(multi_api.football_data_key),
