@@ -1,38 +1,401 @@
-import { useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import "./App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
 import axios from "axios";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-const Home = () => {
-  const helloWorldApi = async () => {
+const BotDashboard = () => {
+  const [settings, setSettings] = useState({
+    group_chat_id: '',
+    monitoring_enabled: true,
+    min_probability_threshold: 0.75,
+    check_interval_minutes: 30
+  });
+  
+  const [analyses, setAnalyses] = useState([]);
+  const [recommendedAnalyses, setRecommendedAnalyses] = useState([]);
+  const [telegramMessages, setTelegramMessages] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState('');
+  const [botConfigured, setBotConfigured] = useState(false);
+
+  useEffect(() => {
+    loadBotSettings();
+    loadAnalyses();
+    loadRecommendedAnalyses();
+    loadTelegramMessages();
+    
+    // Recarregar dados a cada 5 minutos
+    const interval = setInterval(() => {
+      loadAnalyses();
+      loadRecommendedAnalyses();
+      loadTelegramMessages();
+    }, 300000);
+    
+    return () => clearInterval(interval);
+  }, []);
+
+  const loadBotSettings = async () => {
     try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
+      const response = await axios.get(`${API}/bot/settings`);
+      if (response.data.message !== "Bot não configurado") {
+        setSettings(response.data);
+        setBotConfigured(true);
+      }
+    } catch (error) {
+      console.error('Erro ao carregar configurações:', error);
     }
   };
 
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
+  const loadAnalyses = async () => {
+    try {
+      const response = await axios.get(`${API}/analyses?limit=20`);
+      setAnalyses(response.data);
+    } catch (error) {
+      console.error('Erro ao carregar análises:', error);
+    }
+  };
+
+  const loadRecommendedAnalyses = async () => {
+    try {
+      const response = await axios.get(`${API}/analyses/recommended?limit=10`);
+      setRecommendedAnalyses(response.data);
+    } catch (error) {
+      console.error('Erro ao carregar análises recomendadas:', error);
+    }
+  };
+
+  const loadTelegramMessages = async () => {
+    try {
+      const response = await axios.get(`${API}/telegram/messages?limit=10`);
+      setTelegramMessages(response.data);
+    } catch (error) {
+      console.error('Erro ao carregar mensagens:', error);
+    }
+  };
+
+  const configureBot = async () => {
+    setLoading(true);
+    try {
+      await axios.post(`${API}/bot/configure`, settings);
+      setStatus('Bot configurado com sucesso!');
+      setBotConfigured(true);
+      setTimeout(() => setStatus(''), 3000);
+    } catch (error) {
+      setStatus(`Erro: ${error.response?.data?.detail || error.message}`);
+      setTimeout(() => setStatus(''), 5000);
+    }
+    setLoading(false);
+  };
+
+  const runManualCheck = async () => {
+    setLoading(true);
+    try {
+      await axios.post(`${API}/manual-check`);
+      setStatus('Verificação manual executada!');
+      setTimeout(() => {
+        loadAnalyses();
+        loadRecommendedAnalyses();
+        loadTelegramMessages();
+        setStatus('');
+      }, 2000);
+    } catch (error) {
+      setStatus(`Erro: ${error.response?.data?.detail || error.message}`);
+      setTimeout(() => setStatus(''), 5000);
+    }
+    setLoading(false);
+  };
+
+  const clearAnalyses = async () => {
+    if (window.confirm('Tem certeza que deseja limpar todas as análises?')) {
+      try {
+        await axios.delete(`${API}/analyses`);
+        setStatus('Análises removidas!');
+        loadAnalyses();
+        loadRecommendedAnalyses();
+        setTimeout(() => setStatus(''), 3000);
+      } catch (error) {
+        setStatus(`Erro: ${error.response?.data?.detail || error.message}`);
+        setTimeout(() => setStatus(''), 5000);
+      }
+    }
+  };
+
+  const formatDateTime = (dateString) => {
+    return new Date(dateString).toLocaleString('pt-BR');
+  };
+
+  const formatProbability = (prob) => {
+    return (prob * 100).toFixed(1) + '%';
+  };
 
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
+    <div className="min-h-screen bg-gray-100">
+      {/* Header */}
+      <div className="bg-green-600 text-white p-6 shadow-lg">
+        <div className="max-w-7xl mx-auto">
+          <h1 className="text-3xl font-bold flex items-center">
+            <span className="mr-3">⚽</span>
+            Bot de Análise Bet365
+          </h1>
+          <p className="mt-2 text-green-100">
+            Monitoramento inteligente para apostas de gols no 1º tempo
+          </p>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto p-6">
+        
+        {/* Status Message */}
+        {status && (
+          <div className={`mb-6 p-4 rounded-lg ${
+            status.includes('Erro') ? 'bg-red-100 text-red-700 border border-red-300' : 
+            'bg-green-100 text-green-700 border border-green-300'
+          }`}>
+            {status}
+          </div>
+        )}
+
+        {/* Configuration Section */}
+        <div className="bg-white rounded-lg shadow-lg p-6 mb-8">
+          <h2 className="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+            <span className="mr-2">⚙️</span>
+            Configuração do Bot
+          </h2>
+          
+          <div className="grid md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Chat ID do Grupo Telegram
+              </label>
+              <input
+                type="text"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                placeholder="Ex: -1001234567890"
+                value={settings.group_chat_id}
+                onChange={(e) => setSettings({...settings, group_chat_id: e.target.value})}
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                Adicione o bot ao grupo e use @userinfobot para obter o Chat ID
+              </p>
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Probabilidade Mínima (%)
+              </label>
+              <input
+                type="number"
+                min="50"
+                max="95"
+                step="5"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                value={settings.min_probability_threshold * 100}
+                onChange={(e) => setSettings({...settings, min_probability_threshold: parseFloat(e.target.value) / 100})}
+              />
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Intervalo de Verificação (minutos)
+              </label>
+              <select
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                value={settings.check_interval_minutes}
+                onChange={(e) => setSettings({...settings, check_interval_minutes: parseInt(e.target.value)})}
+              >
+                <option value={15}>15 minutos</option>
+                <option value={30}>30 minutos</option>
+                <option value={60}>1 hora</option>
+                <option value={120}>2 horas</option>
+              </select>
+            </div>
+            
+            <div className="flex items-center">
+              <input
+                type="checkbox"
+                id="monitoring"
+                className="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
+                checked={settings.monitoring_enabled}
+                onChange={(e) => setSettings({...settings, monitoring_enabled: e.target.checked})}
+              />
+              <label htmlFor="monitoring" className="ml-2 block text-sm text-gray-700">
+                Monitoramento Ativo
+              </label>
+            </div>
+          </div>
+          
+          <div className="flex gap-4 mt-6">
+            <button
+              onClick={configureBot}
+              disabled={loading || !settings.group_chat_id}
+              className="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {loading ? 'Configurando...' : 'Salvar Configuração'}
+            </button>
+            
+            {botConfigured && (
+              <button
+                onClick={runManualCheck}
+                disabled={loading}
+                className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {loading ? 'Verificando...' : 'Verificação Manual'}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Stats Cards */}
+        <div className="grid md:grid-cols-4 gap-6 mb-8">
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center">
+              <div className="p-2 bg-blue-100 rounded-lg">
+                <span className="text-2xl">📊</span>
+              </div>
+              <div className="ml-4">
+                <p className="text-sm font-medium text-gray-600">Total Análises</p>
+                <p className="text-2xl font-bold text-gray-900">{analyses.length}</p>
+              </div>
+            </div>
+          </div>
+          
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center">
+              <div className="p-2 bg-green-100 rounded-lg">
+                <span className="text-2xl">✅</span>
+              </div>
+              <div className="ml-4">
+                <p className="text-sm font-medium text-gray-600">Recomendadas</p>
+                <p className="text-2xl font-bold text-green-600">{recommendedAnalyses.length}</p>
+              </div>
+            </div>
+          </div>
+          
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center">
+              <div className="p-2 bg-purple-100 rounded-lg">
+                <span className="text-2xl">💬</span>
+              </div>
+              <div className="ml-4">
+                <p className="text-sm font-medium text-gray-600">Notificações</p>
+                <p className="text-2xl font-bold text-purple-600">{telegramMessages.length}</p>
+              </div>
+            </div>
+          </div>
+          
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center">
+              <div className="p-2 bg-yellow-100 rounded-lg">
+                <span className="text-2xl">{botConfigured ? '🟢' : '🔴'}</span>
+              </div>
+              <div className="ml-4">
+                <p className="text-sm font-medium text-gray-600">Status</p>
+                <p className="text-sm font-bold text-gray-900">
+                  {botConfigured ? 'Ativo' : 'Configurar'}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Recommended Analyses */}
+        <div className="bg-white rounded-lg shadow-lg p-6 mb-8">
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-2xl font-bold text-gray-800 flex items-center">
+              <span className="mr-2">⭐</span>
+              Análises Recomendadas
+            </h2>
+            <button
+              onClick={clearAnalyses}
+              className="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 text-sm"
+            >
+              Limpar Análises
+            </button>
+          </div>
+          
+          {recommendedAnalyses.length === 0 ? (
+            <div className="text-center py-8 text-gray-500">
+              <span className="text-4xl mb-4 block">🔍</span>
+              <p>Nenhuma análise recomendada encontrada.</p>
+              <p className="text-sm mt-2">O bot está monitorando jogos automaticamente.</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="min-w-full">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jogo</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Liga</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Probabilidade</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Horário</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {recommendedAnalyses.map((analysis) => (
+                    <tr key={analysis.id} className="hover:bg-gray-50">
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="font-medium text-gray-900">
+                          {analysis.home_team} vs {analysis.away_team}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        {analysis.league}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
+                          {formatProbability(analysis.probability_score)}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        {formatDateTime(analysis.match_time)}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${
+                          analysis.notified ? 'bg-blue-100 text-blue-800' : 'bg-yellow-100 text-yellow-800'
+                        }`}>
+                          {analysis.notified ? 'Notificado' : 'Pendente'}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* Recent Telegram Messages */}
+        <div className="bg-white rounded-lg shadow-lg p-6">
+          <h2 className="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+            <span className="mr-2">💬</span>
+            Mensagens Recentes
+          </h2>
+          
+          {telegramMessages.length === 0 ? (
+            <div className="text-center py-8 text-gray-500">
+              <span className="text-4xl mb-4 block">📱</span>
+              <p>Nenhuma mensagem enviada ainda.</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {telegramMessages.slice(0, 5).map((message) => (
+                <div key={message.id} className="border border-gray-200 rounded-lg p-4">
+                  <div className="flex justify-between items-start mb-2">
+                    <span className="text-sm text-gray-500">Chat: {message.chat_id}</span>
+                    <span className="text-sm text-gray-500">{formatDateTime(message.sent_at)}</span>
+                  </div>
+                  <div className="text-sm text-gray-700 whitespace-pre-line bg-gray-50 p-3 rounded">
+                    {message.message}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 };
@@ -40,13 +403,7 @@ const Home = () => {
 function App() {
   return (
     <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+      <BotDashboard />
     </div>
   );
 }
