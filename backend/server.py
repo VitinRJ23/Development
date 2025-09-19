@@ -380,9 +380,16 @@ class FootballAnalyzer:
         recommended_odd = self.calculate_odd_from_probability(probability_score)
         
         # Critérios rigorosos para jogo ao vivo
+        # Obter configurações atuais para odd mínima
+        try:
+            settings = await db.bot_settings.find_one({})
+            min_odd_threshold = settings.get('min_odd_threshold', 1.5) if settings else 1.5
+        except:
+            min_odd_threshold = 1.5
+            
         recommended = (
             probability_score >= min_threshold and 
-            recommended_odd >= 1.5 and 
+            recommended_odd >= min_odd_threshold and 
             recommended_odd <= 2.5 and
             current_minute <= 21  # Verificação dupla
         )
