@@ -8,7 +8,7 @@ import httpx
 import json
 from datetime import datetime
 
-BACKEND_URL = "https://bet-notifier-1.preview.emergentagent.com/api"
+BACKEND_URL = "https://footytipster.preview.emergentagent.com/api"
 
 async def test_core_functionality():
     """Test core backend functionality"""
