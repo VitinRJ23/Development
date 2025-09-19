@@ -188,7 +188,32 @@ class BackendTester:
             await self.log_test("Get Telegram Messages", False, f"Error: {str(e)}")
             return False
 
-    async def test_clear_analyses(self):
+    async def test_bet365_scraping_functionality(self):
+        """Test bet365 scraping by checking if the scraper can access the website"""
+        try:
+            # Test if we can access bet365.bet.br
+            test_url = "https://www.bet365.bet.br"
+            headers = {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                'Accept-Language': 'pt-BR,pt;q=0.9,en;q=0.8',
+            }
+            
+            response = await self.client.get(test_url, headers=headers)
+            
+            if response.status_code == 200:
+                await self.log_test("Bet365 Scraping Functionality", True, f"Bet365 website accessible (status: {response.status_code})")
+                return True
+            elif response.status_code == 403:
+                await self.log_test("Bet365 Scraping Functionality", False, f"Bet365 blocked access (status: {response.status_code}) - scraping may not work in production")
+                return False
+            else:
+                await self.log_test("Bet365 Scraping Functionality", False, f"Bet365 website returned status: {response.status_code}")
+                return False
+                
+        except Exception as e:
+            await self.log_test("Bet365 Scraping Functionality", False, f"Error accessing bet365: {str(e)}")
+            return False
         """Test clearing analyses (cleanup)"""
         try:
             response = await self.client.delete(f"{BACKEND_URL}/analyses")
