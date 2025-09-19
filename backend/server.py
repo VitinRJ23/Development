@@ -288,40 +288,42 @@ class FootballAnalyzer:
         return analysis
     
     def calculate_professional_probability(self, home_avg, away_avg, h2h_avg, home_form, away_form, league):
-        """Algoritmo baseado em padrões de grupos profissionais"""
+        """Algoritmo baseado em padrões de grupos profissionais - versão realista"""
         
         # Multiplicador da liga
         league_mult = self.league_multipliers.get(league, 1.0)
         
-        # Fórmula aprimorada baseada em análise de grupos profissionais
-        # Foco em: ataque recente + histórico + vantagem casa
-        
-        # Média de gols esperados no 1º tempo
+        # Média de gols esperados no 1º tempo (mais conservadora)
         expected_goals_1h = (
-            (home_avg * 1.1) +  # Vantagem casa
-            (away_avg * 0.9) +  # Fator visitante
-            (h2h_avg * 1.3)     # Histórico é muito importante
+            (home_avg * 0.85) +  # Reduzido: nem sempre vantagem casa é decisiva
+            (away_avg * 0.75) +  # Reduzido: visitante tem menos gols
+            (h2h_avg * 0.9)      # Reduzido: histórico não é garantia
         ) / 3
         
-        # Fator forma recente (últimos 5 jogos)
-        recent_form_factor = (home_form + away_form) / 4
+        # Fator forma recente (normalizado)
+        recent_form_factor = min((home_form + away_form) / 5, 1.2)  # Cap em 1.2
         
         # Aplicar multiplicador da liga
         adjusted_goals = expected_goals_1h * league_mult * recent_form_factor
         
+        # Limitar expectativa de gols (mais realista)
+        adjusted_goals = min(adjusted_goals, 1.8)  # Cap máximo
+        
         # Converter para probabilidade usando distribuição de Poisson
-        # P(pelo menos 1 gol) = 1 - P(0 gols) = 1 - e^(-λ)
         import math
         prob_no_goals = math.exp(-adjusted_goals)
         probability = 1 - prob_no_goals
         
-        # Ajuste final baseado em padrões observados
-        if adjusted_goals >= 1.5:
-            probability *= 1.1  # Boost para jogos com alta expectativa
-        elif adjusted_goals <= 0.8:
-            probability *= 0.9  # Penalizar jogos muito defensivos
+        # Ajuste realista final
+        if adjusted_goals >= 1.3:
+            probability *= 0.95  # Reduzir confiança em jogos muito ofensivos
+        elif adjusted_goals <= 0.7:
+            probability *= 1.1   # Jogos defensivos podem surpreender
             
-        return min(probability, 0.95)  # Cap máximo de 95%
+        # Aplicar fator de realismo (baseado em dados reais de apostas)
+        probability = probability * 0.85  # Fator de conservadorismo
+        
+        return max(min(probability, 0.88), 0.25)  # Entre 25% e 88%
     
     def calculate_odd_from_probability(self, probability):
         """Calcula a odd recomendada baseada na probabilidade"""
