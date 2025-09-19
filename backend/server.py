@@ -794,6 +794,8 @@ async def get_system_status():
     except Exception as e:
         logger.error(f"Erro ao obter status: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/stats/live-today")
 async def get_live_today_stats():
     """Estatísticas AO VIVO do dia atual"""
     today = date.today()
