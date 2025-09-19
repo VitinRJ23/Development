@@ -556,7 +556,7 @@ class LiveFootballAPI:
                             if status_short != '1H':
                                 reason.append(f"Status {status_short} ≠ 1H")
                             
-                            logger.debug(f"❌ Não elegível: {fixture['teams']['home']['name']} vs {fixture['teams']['away']['name']} - {' | '.join(reason)}")
+                            logger.info(f"❌ Jogo eliminado: {fixture['teams']['home']['name']} vs {fixture['teams']['away']['name']} - {' | '.join(reason)}")
                     
                     except Exception as e:
                         logger.error(f"Erro ao processar fixture: {e}")
