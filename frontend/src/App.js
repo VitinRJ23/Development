@@ -110,6 +110,22 @@ const BotDashboard = () => {
     }
   };
 
+  const loadLiveGamesCount = async () => {
+    try {
+      const response = await axios.get(`${API}/live-games-count`);
+      setLiveGamesCount(response.data);
+    } catch (error) {
+      console.error('Erro ao carregar contador de jogos ao vivo:', error);
+      setLiveGamesCount({
+        total_live_games: 0,
+        eligible_games_count: 0,
+        eligible_games: [],
+        mode: 'Erro',
+        timestamp: null
+      });
+    }
+  };
+
   const loadSystemMode = async () => {
     try {
       const response = await axios.get(`${API}/system-mode`);
