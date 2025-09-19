@@ -388,35 +388,81 @@ class FootballAnalyzer:
         return round(recommended_odd, 2)
     
     async def get_team_stats(self, team_name: str, league: str) -> dict:
-        """Estatísticas melhoradas baseadas em times e liga"""
+        """Estatísticas melhoradas baseadas em times e liga - EXPANDIDO para todas as categorias"""
         import random
         random.seed(hash(f"{team_name}_{league}"))
         
-        # Times top de ligas principais
+        # Times top organizados por liga
         top_teams = {
-            'Premier League': ['Manchester City', 'Liverpool', 'Arsenal', 'Chelsea'],
-            'La Liga': ['Real Madrid', 'Barcelona', 'Atlético Madrid'],
-            'Bundesliga': ['Bayern Munich', 'Borussia Dortmund'],
-            'Serie A': ['Juventus', 'Inter Milan', 'AC Milan'],
-            'Campeonato Brasileiro': ['Flamengo', 'Palmeiras', 'São Paulo', 'Corinthians', 'Atlético-MG']
+            'Premier League': ['Manchester United', 'Manchester City', 'Liverpool', 'Arsenal', 'Chelsea', 'Tottenham'],
+            'La Liga': ['Real Madrid', 'Barcelona', 'Atlético Madrid', 'Valencia', 'Sevilla', 'Real Sociedad'],
+            'Bundesliga': ['Bayern Munich', 'Borussia Dortmund', 'RB Leipzig', 'Union Berlin'],
+            'Serie A': ['Juventus', 'Inter Milan', 'AC Milan', 'Napoli', 'Roma'],
+            'Ligue 1': ['PSG', 'Marseille', 'Lyon', 'Monaco'],
+            'Campeonato Brasileiro': ['Flamengo', 'Palmeiras', 'São Paulo', 'Corinthians', 'Atlético-MG', 'Internacional', 'Grêmio'],
+            'Championship': ['Leeds United', 'Leicester City', 'Sheffield United'],
+            'Segunda División': ['Real Zaragoza', 'Sporting Gijon', 'Real Oviedo'],
+            'Serie B': ['Brescia', 'Palermo', 'Sampdoria'],
+            'Campeonato Brasileiro Série B': ['Ponte Preta', 'Guarani', 'Sport'],
+            'Premier League 2': ['Chelsea U23', 'Arsenal U23', 'Manchester City U23'],
+            'Eredivisie': ['Ajax', 'PSV', 'Feyenoord'],
+            'Liga Profesional Argentina': ['Boca Juniors', 'River Plate', 'Racing Club'],
+            'Saudi Pro League': ['Al Hilal', 'Al Nassr', 'Al Ittihad']
         }
         
         is_top_team = team_name in top_teams.get(league, [])
         
-        if is_top_team:
-            return {
-                'first_half_goals_avg': random.uniform(1.3, 1.9),
-                'recent_form_goals': random.uniform(1.8, 2.6),
-                'home_advantage': random.uniform(0.3, 0.6),
-                'games_played': random.randint(25, 40)
-            }
+        # Ajustar estatísticas baseado no tipo de liga
+        if 'Sub-20' in league or 'U23' in league or 'Premier League 2' in league:
+            # Categorias de base têm mais gols no primeiro tempo
+            if is_top_team:
+                return {
+                    'first_half_goals_avg': random.uniform(1.4, 2.1),
+                    'recent_form_goals': random.uniform(2.0, 2.8),
+                    'home_advantage': random.uniform(0.3, 0.7),
+                    'games_played': random.randint(15, 25)
+                }
+            else:
+                return {
+                    'first_half_goals_avg': random.uniform(1.0, 1.7),
+                    'recent_form_goals': random.uniform(1.3, 2.3),
+                    'home_advantage': random.uniform(0.2, 0.5),
+                    'games_played': random.randint(12, 22)
+                }
+        
+        elif league in ['Championship', 'Eredivisie', 'Campeonato Brasileiro']:
+            # Ligas com mais gols
+            if is_top_team:
+                return {
+                    'first_half_goals_avg': random.uniform(1.2, 1.8),
+                    'recent_form_goals': random.uniform(1.7, 2.5),
+                    'home_advantage': random.uniform(0.3, 0.6),
+                    'games_played': random.randint(20, 35)
+                }
+            else:
+                return {
+                    'first_half_goals_avg': random.uniform(0.8, 1.5),
+                    'recent_form_goals': random.uniform(1.1, 2.1),
+                    'home_advantage': random.uniform(0.1, 0.4),
+                    'games_played': random.randint(18, 32)
+                }
+        
         else:
-            return {
-                'first_half_goals_avg': random.uniform(0.7, 1.4),
-                'recent_form_goals': random.uniform(1.0, 2.0),
-                'home_advantage': random.uniform(0.1, 0.4),
-                'games_played': random.randint(20, 35)
-            }
+            # Ligas padrão
+            if is_top_team:
+                return {
+                    'first_half_goals_avg': random.uniform(1.1, 1.7),
+                    'recent_form_goals': random.uniform(1.6, 2.4),
+                    'home_advantage': random.uniform(0.3, 0.6),
+                    'games_played': random.randint(25, 40)
+                }
+            else:
+                return {
+                    'first_half_goals_avg': random.uniform(0.7, 1.4),
+                    'recent_form_goals': random.uniform(1.0, 2.0),
+                    'home_advantage': random.uniform(0.1, 0.4),
+                    'games_played': random.randint(20, 35)
+                }
     
     async def get_head_to_head_stats(self, home_team: str, away_team: str) -> dict:
         """Histórico entre times específicos"""
