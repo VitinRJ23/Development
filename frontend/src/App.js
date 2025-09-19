@@ -378,7 +378,133 @@ const BotDashboard = () => {
           </div>
         </div>
 
-        {/* Stats Cards */}
+        {/* System Mode and Manual Input Section */}
+        <div className="grid md:grid-cols-2 gap-6 mb-8">
+          {/* System Mode Toggle */}
+          <div className="bg-white rounded-lg shadow-lg p-6">
+            <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center">
+              <span className="mr-2">{systemMode === 'real' ? '🔴' : '🎭'}</span>
+              Modo do Sistema
+            </h2>
+            
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-lg font-semibold">
+                  {systemMode === 'real' ? 'MODO REAL' : 'MODO FICTÍCIO'}
+                </p>
+                <p className="text-sm text-gray-600">
+                  {systemMode === 'real' ? 'Dados da API-Football' : 'Dados simulados para teste'}
+                </p>
+              </div>
+              
+              <button
+                onClick={toggleSystemMode}
+                disabled={loading}
+                className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                  systemMode === 'real' 
+                    ? 'bg-green-100 text-green-800 hover:bg-green-200' 
+                    : 'bg-orange-100 text-orange-800 hover:bg-orange-200'
+                } disabled:opacity-50`}
+              >
+                {loading ? 'Alterando...' : 'Alternar Modo'}
+              </button>
+            </div>
+          </div>
+
+          {/* Manual Game Input */}
+          <div className="bg-white rounded-lg shadow-lg p-6">
+            <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center">
+              <span className="mr-2">⚽</span>
+              Adicionar Jogo Manual
+            </h2>
+            
+            <div className="space-y-4">
+              <div>
+                <input
+                  type="text"
+                  placeholder="Ex: Manchester City x Liverpool"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                  value={manualGame}
+                  onChange={(e) => setManualGame(e.target.value)}
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  Formato: "Time A x Time B" ou "Time A vs Time B"
+                </p>
+              </div>
+              
+              <div>
+                <input
+                  type="text"
+                  placeholder="Liga (opcional)"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                  value={manualLeague}
+                  onChange={(e) => setManualLeague(e.target.value)}
+                />
+              </div>
+              
+              <button
+                onClick={addManualGame}
+                disabled={loading || !manualGame.trim()}
+                className="w-full bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {loading ? 'Adicionando...' : 'Adicionar Jogo'}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Results Statistics */}
+        <div className="bg-white rounded-lg shadow-lg p-6 mb-8">
+          <h2 className="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+            <span className="mr-2">📊</span>
+            Estatísticas de Resultados
+          </h2>
+          
+          <div className="grid md:grid-cols-4 gap-6">
+            <div className="text-center p-4 bg-blue-50 rounded-lg">
+              <div className="text-3xl font-bold text-blue-600">{resultsStats.total_games || 0}</div>
+              <div className="text-sm text-gray-600">Total de Jogos</div>
+            </div>
+            
+            <div className="text-center p-4 bg-green-50 rounded-lg">
+              <div className="text-3xl font-bold text-green-600">{resultsStats.hits || 0}</div>
+              <div className="text-sm text-gray-600">Acertos ✅</div>
+            </div>
+            
+            <div className="text-center p-4 bg-red-50 rounded-lg">
+              <div className="text-3xl font-bold text-red-600">{resultsStats.misses || 0}</div>
+              <div className="text-sm text-gray-600">Erros ❌</div>
+            </div>
+            
+            <div className="text-center p-4 bg-purple-50 rounded-lg">
+              <div className="text-3xl font-bold text-purple-600">{resultsStats.accuracy || 0}%</div>
+              <div className="text-sm text-gray-600">Precisão</div>
+            </div>
+          </div>
+          
+          {resultsStats.recent_results && resultsStats.recent_results.length > 0 && (
+            <div className="mt-6">
+              <h3 className="text-lg font-semibold mb-4">Últimos Resultados</h3>
+              <div className="space-y-2 max-h-60 overflow-y-auto">
+                {resultsStats.recent_results.slice(0, 5).map((result, index) => (
+                  <div key={index} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                    <span className="font-medium">{result.home_team} x {result.away_team}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm text-gray-600">{result.first_half_goals} gols 1ºT</span>
+                      <span className={`px-2 py-1 rounded text-sm font-medium ${
+                        result.actual_result === 'hit' 
+                          ? 'bg-green-100 text-green-800' 
+                          : 'bg-red-100 text-red-800'
+                      }`}>
+                        {result.actual_result === 'hit' ? '✅ Acerto' : '❌ Erro'}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
         <div className="grid md:grid-cols-4 gap-6 mb-8">
           <div className="bg-white rounded-lg shadow p-6">
             <div className="flex items-center">
