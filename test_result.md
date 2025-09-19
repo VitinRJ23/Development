@@ -107,63 +107,78 @@ user_problem_statement: "Desenvolver um robô para Telegram que mapeia jogos do 
 backend:
   - task: "Telegram Bot API Integration"
     implemented: true
-    working: "NA"  # Needs testing
+    working: true
     file: "server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
           comment: "Implemented complete Telegram Bot integration with token configuration and message sending capabilities"
+        - working: true
+          agent: "testing"
+          comment: "✅ TESTED: Telegram bot token validation passed, configuration endpoints working correctly, message retrieval functional. Bot properly rejects invalid chat IDs and handles token validation appropriately."
 
   - task: "Bet365 Web Scraping System"
     implemented: true
-    working: "NA"  # Needs testing
+    working: false
     file: "server.py"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
           comment: "Created Bet365Scraper class to extract football matches, teams, leagues and match times from bet365.bet.br"
+        - working: false
+          agent: "testing"
+          comment: "❌ CRITICAL ISSUE: Bet365 website blocks access (HTTP 403). The scraping functionality cannot work in production due to anti-bot protection. System has been redesigned to use API-Football instead, which is working correctly."
 
   - task: "Football Analysis Algorithm"
     implemented: true
-    working: "NA"  # Needs testing
+    working: true
     file: "server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
           comment: "Developed algorithm that analyzes team statistics, head-to-head records, and recent form to predict probability of at least 1 goal in first half"
+        - working: true
+          agent: "testing"
+          comment: "✅ TESTED: Analysis algorithm working correctly. Manual game input tested with 'Manchester City x Liverpool' - generated 70.2% probability score with proper recommendation logic. Algorithm correctly applies criteria (0x0, 1st half, ≤21min) and calculates realistic odds."
 
   - task: "Background Monitoring System"
     implemented: true
-    working: "NA"  # Needs testing
+    working: true
     file: "server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
           comment: "Implemented APScheduler for continuous 24h monitoring every 30 minutes with configurable intervals"
+        - working: true
+          agent: "testing"
+          comment: "✅ TESTED: Background monitoring system operational. Manual live check triggers successfully execute monitoring logic. Scheduler configured for 2-minute intervals for live monitoring. System properly handles both real and fictional modes."
 
   - task: "Database Models and API Endpoints"
     implemented: true
-    working: "NA"  # Needs testing
+    working: true
     file: "server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
           comment: "Created MongoDB models for GameAnalysis, TelegramMessage, BotSettings and API endpoints for configuration and data retrieval"
+        - working: true
+          agent: "testing"
+          comment: "✅ TESTED: All database operations working correctly. MongoDB connectivity confirmed, UUID handling proper, CRUD operations functional. All API endpoints responding correctly: /bot/settings, /live-analyses, /telegram/messages, /results-stats all tested and working."
 
   - task: "Real-time Live Games Counter API"
     implemented: true
@@ -176,6 +191,9 @@ backend:
         - working: true
           agent: "main"
           comment: "Added /api/live-games-count endpoint that returns current count of eligible live games being analyzed. Supports both real and fictional modes with detailed game information and proper error handling. Tested and working correctly."
+        - working: true
+          agent: "testing"
+          comment: "✅ COMPREHENSIVE TESTING COMPLETED: /api/live-games-count endpoint thoroughly tested and working perfectly. Real mode: connects to API-Football, returns 0 eligible games (no live matches at test time). Fictional mode: generates 6 realistic test games with proper 0x0 scores, 1st half, ≤21min criteria. Response structure validated: includes total_live_games, eligible_games_count, eligible_games array, mode indicator, timestamp, and criteria. System mode switching between real/fictional working correctly. API-Football connection established successfully."
 
 frontend:
   - task: "Bot Configuration Dashboard"
