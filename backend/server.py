@@ -277,7 +277,7 @@ class FootballAnalyzer:
         # Em produção, isso viria de uma API de estatísticas ou banco de dados real
         self.team_stats = {}
         
-    async def analyze_match(self, match_data: dict) -> GameAnalysis:
+    async def analyze_match(self, match_data: dict, min_threshold: float = 0.75) -> GameAnalysis:
         """Analisa um jogo e retorna a análise completa"""
         
         home_team = match_data['home_team']
@@ -306,8 +306,8 @@ class FootballAnalyzer:
             away_form_goals
         )
         
-        # Determinar se é recomendado (threshold: 75%)
-        recommended = probability_score >= 0.75
+        # Determinar se é recomendado usando threshold configurável
+        recommended = probability_score >= min_threshold
         
         analysis = GameAnalysis(
             home_team=home_team,
