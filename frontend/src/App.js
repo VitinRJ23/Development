@@ -204,12 +204,18 @@ const BotDashboard = () => {
   };
 
   const clearAnalyses = async () => {
-    if (window.confirm('Tem certeza que deseja limpar todas as análises?')) {
+    if (window.confirm('Tem certeza que deseja limpar todas as análises e mensagens do frontend?')) {
       try {
+        // Limpar análises do backend
         await axios.delete(`${API}/live-analyses`);
-        setStatus('Análises removidas!');
-        loadAnalyses();
-        loadRecommendedAnalyses();
+        
+        // Limpar dados do frontend (state local)
+        setAnalyses([]);
+        setRecommendedAnalyses([]);
+        setTelegramMessages([]);
+        setLastAnalysisResult(null);
+        
+        setStatus('✅ Análises e mensagens removidas do frontend!');
         setTimeout(() => setStatus(''), 3000);
       } catch (error) {
         setStatus(`Erro: ${error.response?.data?.detail || error.message}`);
