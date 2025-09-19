@@ -31,12 +31,15 @@ const BotDashboard = () => {
     loadAnalyses();
     loadRecommendedAnalyses();
     loadTelegramMessages();
+    loadResultsStats();
+    loadSystemMode();
     
     // Recarregar dados a cada 5 minutos
     const interval = setInterval(() => {
       loadAnalyses();
       loadRecommendedAnalyses();
       loadTelegramMessages();
+      loadResultsStats();
     }, 300000);
     
     return () => clearInterval(interval);
