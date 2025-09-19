@@ -237,9 +237,10 @@ const BotDashboard = () => {
                 value={settings.check_interval_minutes}
                 onChange={(e) => setSettings({...settings, check_interval_minutes: parseInt(e.target.value)})}
               >
+                <option value={2}>2 minutos (Recomendado para AO VIVO)</option>
+                <option value={5}>5 minutos</option>
+                <option value={10}>10 minutos</option>
                 <option value={15}>15 minutos</option>
-                <option value={30}>30 minutos</option>
-                <option value={60}>1 hora</option>
               </select>
             </div>
             
