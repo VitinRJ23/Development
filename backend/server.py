@@ -72,6 +72,30 @@ class TelegramMessage(BaseModel):
     sent_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     status: str = "sent"
 
+class GameResult(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    home_team: str
+    away_team: str
+    league: str
+    analysis_id: str  # ID da análise original
+    recommended: bool
+    probability_score: float
+    recommended_odd: float
+    actual_result: Optional[str] = None  # "hit" or "miss"
+    first_half_goals: Optional[int] = None
+    result_confirmed_at: Optional[datetime] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class ManualGameInput(BaseModel):
+    game_text: str  # "Time A x Time B" ou "Time A vs Time B"
+    league: str = "Liga Manual"
+    current_minute: int = 15
+
+class SystemMode(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    mode: str = "real"  # "real" ou "fictional"
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
 class BotSettings(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     group_chat_id: str
