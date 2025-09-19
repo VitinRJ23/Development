@@ -12,7 +12,7 @@ const BotDashboard = () => {
     min_probability_threshold: 0.75,
     min_odd_threshold: 1.5,
     recommended_odd_threshold: 1.6,
-    check_interval_minutes: 15
+    check_interval_minutes: 2
   });
   
   const [analyses, setAnalyses] = useState([]);
@@ -34,7 +34,6 @@ const BotDashboard = () => {
     loadResultsStats();
     loadSystemMode();
     
-    // Recarregar dados a cada 5 minutos
     const interval = setInterval(() => {
       loadAnalyses();
       loadRecommendedAnalyses();
@@ -137,7 +136,7 @@ const BotDashboard = () => {
   const testTelegramNotification = async () => {
     setLoading(true);
     try {
-      const response = await axios.post(`${API}/test-telegram-notification`);
+      await axios.post(`${API}/test-telegram-notification`);
       setStatus('📱 Notificação de teste enviada para o Telegram!');
       setTimeout(() => {
         loadTelegramMessages();
@@ -159,12 +158,12 @@ const BotDashboard = () => {
 
     setLoading(true);
     try {
-      const response = await axios.post(`${API}/manual-game`, {
+      await axios.post(`${API}/manual-game`, {
         game_text: manualGame,
         league: manualLeague,
         current_minute: 15
       });
-      setStatus(`✅ ${response.data.message}`);
+      setStatus(`✅ Jogo adicionado e analisado com sucesso!`);
       setManualGame('');
       setTimeout(() => {
         loadAnalyses();
@@ -201,7 +200,7 @@ const BotDashboard = () => {
   const clearAnalyses = async () => {
     if (window.confirm('Tem certeza que deseja limpar todas as análises?')) {
       try {
-        await axios.delete(`${API}/analyses`);
+        await axios.delete(`${API}/live-analyses`);
         setStatus('Análises removidas!');
         loadAnalyses();
         loadRecommendedAnalyses();
@@ -267,9 +266,6 @@ const BotDashboard = () => {
                 value={settings.group_chat_id}
                 onChange={(e) => setSettings({...settings, group_chat_id: e.target.value})}
               />
-              <p className="text-xs text-gray-500 mt-1">
-                Adicione o bot ao grupo e use @userinfobot para obter o Chat ID
-              </p>
             </div>
             
             <div>
@@ -304,21 +300,6 @@ const BotDashboard = () => {
             
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Odd Recomendada
-              </label>
-              <input
-                type="number"
-                min="1.2"
-                max="3.5"
-                step="0.1"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                value={settings.recommended_odd_threshold}
-                onChange={(e) => setSettings({...settings, recommended_odd_threshold: parseFloat(e.target.value)})}
-              />
-            </div>
-            
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
                 Intervalo de Verificação (minutos)
               </label>
               <select
@@ -331,19 +312,6 @@ const BotDashboard = () => {
                 <option value={10}>10 minutos</option>
                 <option value={15}>15 minutos</option>
               </select>
-            </div>
-            
-            <div className="flex items-center">
-              <input
-                type="checkbox"
-                id="monitoring"
-                className="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
-                checked={settings.monitoring_enabled}
-                onChange={(e) => setSettings({...settings, monitoring_enabled: e.target.checked})}
-              />
-              <label htmlFor="monitoring" className="ml-2 block text-sm text-gray-700">
-                Monitoramento Ativo
-              </label>
             </div>
           </div>
           
@@ -481,80 +449,6 @@ const BotDashboard = () => {
               <div className="text-sm text-gray-600">Precisão</div>
             </div>
           </div>
-          
-          {resultsStats.recent_results && resultsStats.recent_results.length > 0 && (
-            <div className="mt-6">
-              <h3 className="text-lg font-semibold mb-4">Últimos Resultados</h3>
-              <div className="space-y-2 max-h-60 overflow-y-auto">
-                {resultsStats.recent_results.slice(0, 5).map((result, index) => (
-                  <div key={index} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
-                    <span className="font-medium">{result.home_team} x {result.away_team}</span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm text-gray-600">{result.first_half_goals} gols 1ºT</span>
-                      <span className={`px-2 py-1 rounded text-sm font-medium ${
-                        result.actual_result === 'hit' 
-                          ? 'bg-green-100 text-green-800' 
-                          : 'bg-red-100 text-red-800'
-                      }`}>
-                        {result.actual_result === 'hit' ? '✅ Acerto' : '❌ Erro'}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-        <div className="grid md:grid-cols-4 gap-6 mb-8">
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="flex items-center">
-              <div className="p-2 bg-blue-100 rounded-lg">
-                <span className="text-2xl">📊</span>
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-600">Total Análises</p>
-                <p className="text-2xl font-bold text-gray-900">{analyses.length}</p>
-              </div>
-            </div>
-          </div>
-          
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="flex items-center">
-              <div className="p-2 bg-green-100 rounded-lg">
-                <span className="text-2xl">✅</span>
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-600">Recomendadas</p>
-                <p className="text-2xl font-bold text-green-600">{recommendedAnalyses.length}</p>
-              </div>
-            </div>
-          </div>
-          
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="flex items-center">
-              <div className="p-2 bg-purple-100 rounded-lg">
-                <span className="text-2xl">💬</span>
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-600">Notificações</p>
-                <p className="text-2xl font-bold text-purple-600">{telegramMessages.length}</p>
-              </div>
-            </div>
-          </div>
-          
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="flex items-center">
-              <div className="p-2 bg-yellow-100 rounded-lg">
-                <span className="text-2xl">{botConfigured ? '🟢' : '🔴'}</span>
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-600">Status</p>
-                <p className="text-sm font-bold text-gray-900">
-                  {botConfigured ? 'Ativo' : 'Configurar'}
-                </p>
-              </div>
-            </div>
-          </div>
         </div>
 
         {/* Stats Cards */}
@@ -609,11 +503,13 @@ const BotDashboard = () => {
             </div>
           </div>
         </div>
+
+        {/* Recommended Analyses */}
         <div className="bg-white rounded-lg shadow-lg p-6 mb-8">
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-2xl font-bold text-gray-800 flex items-center">
               <span className="mr-2">⭐</span>
-              Análises Recomendadas
+              Análises Recomendadas ({systemMode === 'real' ? 'REAL' : 'FICTÍCIO'})
             </h2>
             <button
               onClick={clearAnalyses}
@@ -664,7 +560,7 @@ const BotDashboard = () => {
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        {formatDateTime(analysis.match_time)}
+                        {analysis.current_minute}min (1ºT)
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${
@@ -681,20 +577,7 @@ const BotDashboard = () => {
           )}
         </div>
 
-        {/* Recommended Analyses */}
-        <div className="bg-white rounded-lg shadow-lg p-6 mb-8">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-2xl font-bold text-gray-800 flex items-center">
-              <span className="mr-2">⭐</span>
-              Análises Recomendadas ({systemMode === 'real' ? 'REAL' : 'FICTÍCIO'})
-            </h2>
-            <button
-              onClick={clearAnalyses}
-              className="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 text-sm"
-            >
-              Limpar Análises
-            </button>
-          </div>
+        {/* Recent Telegram Messages */}
         <div className="bg-white rounded-lg shadow-lg p-6">
           <h2 className="text-2xl font-bold text-gray-800 mb-6 flex items-center">
             <span className="mr-2">💬</span>
