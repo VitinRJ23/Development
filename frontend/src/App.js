@@ -26,6 +26,13 @@ const BotDashboard = () => {
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState('');
   const [botConfigured, setBotConfigured] = useState(false);
+  const [liveGamesCount, setLiveGamesCount] = useState({
+    total_live_games: 0,
+    eligible_games_count: 0,
+    eligible_games: [],
+    mode: 'Real',
+    timestamp: null
+  });
 
   useEffect(() => {
     loadBotSettings();
