@@ -165,6 +165,18 @@ backend:
           agent: "main"
           comment: "Created MongoDB models for GameAnalysis, TelegramMessage, BotSettings and API endpoints for configuration and data retrieval"
 
+  - task: "Real-time Live Games Counter API"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "Added /api/live-games-count endpoint that returns current count of eligible live games being analyzed. Supports both real and fictional modes with detailed game information and proper error handling. Tested and working correctly."
+
 frontend:
   - task: "Bot Configuration Dashboard"
     implemented: true
