@@ -120,7 +120,20 @@ class LiveFootballAPI:
         }
 
     async def get_live_matches(self):
-        """Busca jogos AO VIVO REAIS da API-Football"""
+        """Busca jogos AO VIVO REAIS da API-Football ou fictícios baseado no modo"""
+        
+        # Verificar modo do sistema
+        try:
+            mode_doc = await db.system_mode.find_one({})
+            system_mode = mode_doc.get('mode', 'real') if mode_doc else 'real'
+        except:
+            system_mode = 'real'
+        
+        # Se modo fictício, retornar jogos simulados
+        if system_mode == 'fictional':
+            return await self.get_fictional_matches()
+        
+        # Modo real - usar API
         if not self.api_key or self.api_key == "your_api_key_here":
             logger.error("🚨 API Key não configurada! Configure FOOTBALL_API_KEY no .env")
             return []
@@ -205,6 +218,55 @@ class LiveFootballAPI:
         except Exception as e:
             logger.error(f"🚨 Erro inesperado na API-Football: {e}")
             return []
+    
+    async def get_fictional_matches(self):
+        """Gera jogos fictícios para teste"""
+        import random
+        from datetime import datetime
+        
+        # Jogos fictícios para demonstração
+        fictional_teams = [
+            ('Manchester City', 'Liverpool', 'Premier League'),
+            ('Real Madrid', 'Barcelona', 'La Liga'),
+            ('Bayern Munich', 'Borussia Dortmund', 'Bundesliga'),
+            ('Juventus', 'Inter Milan', 'Serie A'),
+            ('PSG', 'Marseille', 'Ligue 1'),
+            ('Flamengo', 'Palmeiras', 'Campeonato Brasileiro'),
+            ('Arsenal', 'Chelsea', 'Premier League'),
+            ('Atlético Madrid', 'Sevilla', 'La Liga'),
+            ('Ajax', 'Feyenoord', 'Eredivisie'),
+            ('Celtic', 'Rangers', 'Scottish Premiership')
+        ]
+        
+        # Gerar 3-6 jogos fictícios
+        num_games = random.randint(3, 6)
+        fictional_matches = []
+        
+        selected_teams = random.sample(fictional_teams, num_games)
+        
+        for home, away, league in selected_teams:
+            minute = random.randint(5, 21)  # Entre 5 e 21 minutos
+            
+            fictional_match = {
+                'home_team': home,
+                'away_team': away,
+                'league': league,
+                'current_score_home': 0,
+                'current_score_away': 0,
+                'current_minute': minute,
+                'half': '1st',
+                'is_eligible': True,
+                'fixture_id': f"fictional_{random.randint(1000, 9999)}",
+                'live_data_source': 'fictional',
+                'country': 'Fictício',
+                'season': '2024/25',
+                'round': 'Teste'
+            }
+            
+            fictional_matches.append(fictional_match)
+        
+        logger.info(f"🎭 Gerados {len(fictional_matches)} jogos FICTÍCIOS para teste")
+        return fictional_matches
     
     async def get_specific_match_data(self, fixture_id: int):
         """Busca dados específicos de um jogo ao vivo"""
