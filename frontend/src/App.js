@@ -95,7 +95,7 @@ const BotDashboard = () => {
     setLoading(true);
     try {
       await axios.post(`${API}/manual-live-check`);
-      setStatus('Verificação manual executada!');
+      setStatus('Verificação manual de jogos AO VIVO executada!');
       setTimeout(() => {
         loadAnalyses();
         loadRecommendedAnalyses();
