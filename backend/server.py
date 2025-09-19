@@ -820,6 +820,63 @@ async def get_api_setup_instructions():
         "test_endpoint": "/api/test-api-connection"
     }
 
+@api_router.post("/test-telegram-notification")
+async def test_telegram_notification():
+    """Envia uma notificação de teste para o grupo"""
+    try:
+        settings = await db.bot_settings.find_one({})
+        if not settings or not settings.get('group_chat_id'):
+            raise HTTPException(status_code=400, detail="Chat ID não configurado")
+        
+        chat_id = settings['group_chat_id']
+        
+        # Criar análise de teste
+        test_analysis = LiveGameAnalysis(
+            home_team="Teste Casa",
+            away_team="Teste Fora",
+            league="Liga de Teste",
+            current_score_home=0,
+            current_score_away=0,
+            current_minute=15,
+            half="1st",
+            is_eligible=True,
+            home_goals_first_half_avg=1.2,
+            away_goals_first_half_avg=1.0,
+            head_to_head_first_half_goals=1.5,
+            home_form_goals=1.8,
+            away_form_goals=1.6,
+            probability_score=0.80,
+            recommended_odd=1.60,
+            recommended=True,
+            live_data_source="test"
+        )
+        
+        # Enviar notificação de teste
+        success = await send_telegram_notification(chat_id, test_analysis)
+        
+        if success:
+            return {
+                "status": "success",
+                "message": "Notificação de teste enviada com sucesso!",
+                "chat_id": chat_id,
+                "test_analysis": {
+                    "home_team": test_analysis.home_team,
+                    "away_team": test_analysis.away_team,
+                    "probability": f"{test_analysis.probability_score:.1%}",
+                    "recommended_odd": test_analysis.recommended_odd
+                }
+            }
+        else:
+            return {
+                "status": "error",
+                "message": "Falha ao enviar notificação de teste",
+                "chat_id": chat_id
+            }
+            
+    except Exception as e:
+        logger.error(f"Erro no teste de notificação: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 @api_router.get("/test-api-connection")
 async def test_api_connection():
     """Testa a conexão com a API-Football"""
