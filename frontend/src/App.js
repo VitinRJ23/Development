@@ -10,7 +10,9 @@ const BotDashboard = () => {
     group_chat_id: '',
     monitoring_enabled: true,
     min_probability_threshold: 0.75,
-    check_interval_minutes: 30
+    min_odd_threshold: 1.5,
+    recommended_odd_threshold: 1.6,
+    check_interval_minutes: 15
   });
   
   const [analyses, setAnalyses] = useState([]);
