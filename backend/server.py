@@ -1745,7 +1745,7 @@ async def get_api_status():
             "total_configured": sum([
                 bool(multi_api.api_football.api_key and multi_api.api_football.api_key != "your_api_key_here"),
                 bool(multi_api.api_futebol_br_key),
-                bool(multi_api.sportmonks_key),
+                bool(multi_api.sportmonks_token),
                 bool(multi_api.football_data_key)
             ]),
             "recommendations": []
