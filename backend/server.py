@@ -108,6 +108,277 @@ class BotSettings(BaseModel):
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 # Live Data Functions
+class MultiAPIFootballManager:
+    """Gerenciador de múltiplas APIs de futebol para maximizar cobertura de jogos"""
+    
+    def __init__(self):
+        # API-Football (API-Sports) - Primária
+        self.api_football = LiveFootballAPI()
+        
+        # API Brasileira
+        self.api_futebol_br_key = os.environ.get('API_FUTEBOL_BR_KEY')
+        self.api_futebol_br_url = 'https://api.api-futebol.com.br/v1'
+        
+        # SportMonks via RapidAPI
+        self.sportmonks_key = os.environ.get('RAPIDAPI_KEY')
+        self.sportmonks_url = 'https://football-pro.p.rapidapi.com/api/v2'
+        
+        # Football-Data.org
+        self.football_data_key = os.environ.get('FOOTBALL_DATA_KEY') 
+        self.football_data_url = 'https://api.football-data.org/v4'
+        
+        logger.info("🔧 Multi-API Manager inicializado")
+        self._log_api_status()
+    
+    def _log_api_status(self):
+        """Log do status das APIs disponíveis"""
+        apis_status = []
+        
+        if self.api_football.api_key and self.api_football.api_key != "your_api_key_here":
+            apis_status.append("✅ API-Football")
+        else:
+            apis_status.append("❌ API-Football")
+            
+        if self.api_futebol_br_key:
+            apis_status.append("✅ API-Futebol.com.br")
+        else:
+            apis_status.append("❌ API-Futebol.com.br")
+            
+        if self.sportmonks_key:
+            apis_status.append("✅ SportMonks")
+        else:
+            apis_status.append("❌ SportMonks")
+            
+        if self.football_data_key:
+            apis_status.append("✅ Football-Data.org")
+        else:
+            apis_status.append("❌ Football-Data.org")
+        
+        logger.info(f"📊 APIs Status: {' | '.join(apis_status)}")
+    
+    async def get_live_matches_from_all_sources(self):
+        """Coleta jogos ao vivo de todas as APIs disponíveis e combina resultados"""
+        all_matches = []
+        api_results = {}
+        
+        # 1. API-Football (principal)
+        try:
+            matches_api_football = await self.api_football.get_live_matches()
+            all_matches.extend(matches_api_football)
+            api_results['API-Football'] = len(matches_api_football)
+            logger.info(f"🔵 API-Football: {len(matches_api_football)} jogos")
+        except Exception as e:
+            logger.error(f"❌ Erro API-Football: {e}")
+            api_results['API-Football'] = 0
+        
+        # 2. API Brasileira
+        if self.api_futebol_br_key:
+            try:
+                matches_br = await self.get_matches_from_api_futebol_br()
+                all_matches.extend(matches_br)
+                api_results['API-Futebol.com.br'] = len(matches_br)
+                logger.info(f"🟢 API-Futebol.com.br: {len(matches_br)} jogos")
+            except Exception as e:
+                logger.error(f"❌ Erro API-Futebol.com.br: {e}")
+                api_results['API-Futebol.com.br'] = 0
+        
+        # 3. SportMonks
+        if self.sportmonks_key:
+            try:
+                matches_sportmonks = await self.get_matches_from_sportmonks()
+                all_matches.extend(matches_sportmonks)
+                api_results['SportMonks'] = len(matches_sportmonks)
+                logger.info(f"🟡 SportMonks: {len(matches_sportmonks)} jogos")
+            except Exception as e:
+                logger.error(f"❌ Erro SportMonks: {e}")
+                api_results['SportMonks'] = 0
+        
+        # 4. Football-Data.org
+        if self.football_data_key:
+            try:
+                matches_football_data = await self.get_matches_from_football_data()
+                all_matches.extend(matches_football_data)
+                api_results['Football-Data.org'] = len(matches_football_data)
+                logger.info(f"🟠 Football-Data.org: {len(matches_football_data)} jogos")
+            except Exception as e:
+                logger.error(f"❌ Erro Football-Data.org: {e}")
+                api_results['Football-Data.org'] = 0
+        
+        # Remover duplicatas baseado em home_team vs away_team
+        unique_matches = self._remove_duplicate_matches(all_matches)
+        
+        logger.info(f"🎯 Total: {len(all_matches)} jogos coletados, {len(unique_matches)} únicos")
+        logger.info(f"📈 Resultado por API: {api_results}")
+        
+        return unique_matches
+    
+    def _remove_duplicate_matches(self, matches):
+        """Remove jogos duplicados baseado nos times"""
+        seen_matches = set()
+        unique_matches = []
+        
+        for match in matches:
+            # Criar identificador único baseado nos times (normalizado)
+            home = match.get('home_team', '').lower().strip()
+            away = match.get('away_team', '').lower().strip()
+            match_id = f"{home}_vs_{away}"
+            
+            if match_id not in seen_matches:
+                seen_matches.add(match_id)
+                unique_matches.append(match)
+        
+        return unique_matches
+    
+    async def get_matches_from_api_futebol_br(self):
+        """Busca jogos da API brasileira"""
+        matches = []
+        
+        try:
+            headers = {
+                'Authorization': f'Bearer {self.api_futebol_br_key}',
+                'Content-Type': 'application/json'
+            }
+            
+            async with httpx.AsyncClient(headers=headers, timeout=15.0) as client:
+                response = await client.get(f"{self.api_futebol_br_url}/ao-vivo")
+                
+                if response.status_code == 200:
+                    data = response.json()
+                    
+                    for game in data:
+                        # Verificar se está no primeiro tempo
+                        if game.get('status') != 'andamento':
+                            continue
+                            
+                        # Converter para formato padrão
+                        match = {
+                            'home_team': game.get('time_mandante', {}).get('nome_popular', ''),
+                            'away_team': game.get('time_visitante', {}).get('nome_popular', ''),
+                            'league': game.get('campeonato', {}).get('nome', ''),
+                            'current_score_home': game.get('placar_mandante', 0),
+                            'current_score_away': game.get('placar_visitante', 0),
+                            'current_minute': 0,  # API brasileira pode não ter minuto
+                            'half': '1st',  # Assumir 1º tempo se em andamento
+                            'is_eligible': True,
+                            'fixture_id': f"br_{game.get('partida_id', 0)}",
+                            'live_data_source': 'api-futebol.com.br',
+                            'country': 'Brasil',
+                            'season': '2024/25',
+                            'round': 'Ao Vivo'
+                        }
+                        
+                        matches.append(match)
+                        
+                elif response.status_code == 401:
+                    logger.error("🔑 API-Futebol.com.br: Credenciais inválidas")
+                else:
+                    logger.error(f"API-Futebol.com.br erro {response.status_code}: {response.text}")
+                    
+        except Exception as e:
+            logger.error(f"Erro ao buscar API brasileira: {e}")
+        
+        return matches
+    
+    async def get_matches_from_sportmonks(self):
+        """Busca jogos do SportMonks via RapidAPI"""
+        matches = []
+        
+        try:
+            headers = {
+                'X-RapidAPI-Key': self.sportmonks_key,
+                'X-RapidAPI-Host': 'football-pro.p.rapidapi.com',
+                'Accept': 'application/json'
+            }
+            
+            async with httpx.AsyncClient(headers=headers, timeout=15.0) as client:
+                response = await client.get(f"{self.sportmonks_url}/livescores")
+                
+                if response.status_code == 200:
+                    data = response.json()
+                    
+                    for game in data.get('data', []):
+                        # Verificar se está em andamento
+                        if game.get('time', {}).get('status') != 'LIVE':
+                            continue
+                        
+                        match = {
+                            'home_team': game.get('localTeam', {}).get('data', {}).get('name', ''),
+                            'away_team': game.get('visitorTeam', {}).get('data', {}).get('name', ''),
+                            'league': game.get('league', {}).get('data', {}).get('name', ''),
+                            'current_score_home': game.get('scores', {}).get('localteam_score', 0),
+                            'current_score_away': game.get('scores', {}).get('visitorteam_score', 0),
+                            'current_minute': game.get('time', {}).get('minute', 0),
+                            'half': '1st' if game.get('time', {}).get('minute', 0) <= 45 else '2nd',
+                            'is_eligible': True,
+                            'fixture_id': f"sm_{game.get('id', 0)}",
+                            'live_data_source': 'sportmonks',
+                            'country': game.get('league', {}).get('data', {}).get('country', {}).get('data', {}).get('name', ''),
+                            'season': '2024/25',
+                            'round': 'Ao Vivo'
+                        }
+                        
+                        matches.append(match)
+                        
+                elif response.status_code == 401:
+                    logger.error("🔑 SportMonks: API Key inválida")
+                else:
+                    logger.error(f"SportMonks erro {response.status_code}")
+                    
+        except Exception as e:
+            logger.error(f"Erro ao buscar SportMonks: {e}")
+        
+        return matches
+    
+    async def get_matches_from_football_data(self):
+        """Busca jogos do Football-Data.org"""
+        matches = []
+        
+        try:
+            headers = {
+                'X-Auth-Token': self.football_data_key,
+                'Accept': 'application/json'
+            }
+            
+            async with httpx.AsyncClient(headers=headers, timeout=15.0) as client:
+                response = await client.get(f"{self.football_data_url}/matches", 
+                                          params={'status': 'LIVE'})
+                
+                if response.status_code == 200:
+                    data = response.json()
+                    
+                    for game in data.get('matches', []):
+                        # Verificar se está em andamento
+                        if game.get('status') != 'LIVE':
+                            continue
+                        
+                        match = {
+                            'home_team': game.get('homeTeam', {}).get('name', ''),
+                            'away_team': game.get('awayTeam', {}).get('name', ''),
+                            'league': game.get('competition', {}).get('name', ''),
+                            'current_score_home': game.get('score', {}).get('fullTime', {}).get('home', 0) or 0,
+                            'current_score_away': game.get('score', {}).get('fullTime', {}).get('away', 0) or 0,
+                            'current_minute': 0,  # Football-Data pode não ter minuto preciso
+                            'half': '1st',  # Assumir 1º tempo por padrão
+                            'is_eligible': True,
+                            'fixture_id': f"fd_{game.get('id', 0)}",
+                            'live_data_source': 'football-data.org',
+                            'country': game.get('area', {}).get('name', ''),
+                            'season': '2024/25',
+                            'round': 'Ao Vivo'
+                        }
+                        
+                        matches.append(match)
+                        
+                elif response.status_code == 403:
+                    logger.error("🔑 Football-Data.org: API Key inválida ou limite excedido")
+                else:
+                    logger.error(f"Football-Data.org erro {response.status_code}")
+                    
+        except Exception as e:
+            logger.error(f"Erro ao buscar Football-Data.org: {e}")
+        
+        return matches
+
 class LiveFootballAPI:
     def __init__(self):
         # API-Football (API-Sports) - Melhor opção identificada
