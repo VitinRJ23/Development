@@ -655,20 +655,24 @@ class BackendTester:
         print("=" * 80)
         print()
         
-        # Test order: Basic connectivity first, then core functionality
+        # Test order: Basic connectivity first, then core functionality, focusing on live games counter
         tests = [
             ("Basic Connectivity", self.test_root_endpoint),
             ("Database Connectivity", self.test_database_connectivity),
+            ("System Status Endpoint", self.test_system_status_endpoint),
+            ("Live Games Count Endpoint - PRIMARY FOCUS", self.test_live_games_count_endpoint),
+            ("System Mode Switching", self.test_system_mode_switching),
+            ("Live Analyses Endpoints", self.test_live_analyses_endpoints),
+            ("Manual Live Check", self.test_manual_live_check),
+            ("Results Stats Endpoint", self.test_results_stats_endpoint),
+            ("API-Football Connection", self.test_api_football_connection),
+            ("Manual Game Input", self.test_manual_game_input),
             ("Telegram Bot Token Validation", self.test_telegram_bot_token_validation),
             ("Bot Configuration API", self.test_bot_configuration),
             ("Get Bot Settings API", self.test_get_bot_settings),
-            ("Manual Check Trigger", self.test_manual_check),
-            ("Get Analyses API", self.test_get_analyses),
-            ("Get Recommended Analyses API", self.test_get_recommended_analyses),
             ("Get Telegram Messages API", self.test_get_telegram_messages),
-            ("Bet365 Scraping Functionality", self.test_bet365_scraping_functionality),
-            ("Analysis Algorithm Integration", self.test_analysis_algorithm_integration),
-            ("Clear Analyses API", self.test_clear_analyses),
+            ("Error Handling Scenarios", self.test_error_handling_scenarios),
+            ("Clear Live Analyses API", self.test_clear_analyses),
         ]
         
         passed = 0
