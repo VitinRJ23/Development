@@ -144,7 +144,7 @@ class MultiAPIFootballManager:
         else:
             apis_status.append("❌ API-Futebol.com.br")
             
-        if self.sportmonks_key:
+        if self.sportmonks_token:
             apis_status.append("✅ SportMonks")
         else:
             apis_status.append("❌ SportMonks")
