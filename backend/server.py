@@ -280,39 +280,56 @@ class MultiAPIFootballManager:
         return matches
     
     async def get_matches_from_sportmonks(self):
-        """Busca jogos do SportMonks via RapidAPI"""
+        """Busca jogos do SportMonks via API direta"""
         matches = []
         
         try:
-            headers = {
-                'X-RapidAPI-Key': self.sportmonks_key,
-                'X-RapidAPI-Host': 'football-pro.p.rapidapi.com',
-                'Accept': 'application/json'
-            }
-            
-            async with httpx.AsyncClient(headers=headers, timeout=15.0) as client:
-                response = await client.get(f"{self.sportmonks_url}/livescores")
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                # Buscar jogos ao vivo do SportMonks
+                response = await client.get(
+                    f"{self.sportmonks_url}/football/livescores",
+                    params={'api_token': self.sportmonks_token}
+                )
                 
                 if response.status_code == 200:
                     data = response.json()
                     
                     for game in data.get('data', []):
                         # Verificar se está em andamento
-                        if game.get('time', {}).get('status') != 'LIVE':
+                        if game.get('state', {}).get('state') != 'inplay':
                             continue
                         
+                        # Extrair informações dos times
+                        participants = game.get('participants', [])
+                        if len(participants) < 2:
+                            continue
+                            
+                        home_team = participants[0].get('name', '')
+                        away_team = participants[1].get('name', '')
+                        
+                        # Extrair placar
+                        scores = game.get('scores', [])
+                        home_score = 0
+                        away_score = 0
+                        
+                        for score in scores:
+                            if score.get('description') == 'CURRENT':
+                                home_score = score.get('score', {}).get('participant_1', 0) or 0
+                                away_score = score.get('score', {}).get('participant_2', 0) or 0
+                                break
+                        
                         match = {
-                            'home_team': game.get('localTeam', {}).get('data', {}).get('name', ''),
-                            'away_team': game.get('visitorTeam', {}).get('data', {}).get('name', ''),
-                            'league': game.get('league', {}).get('data', {}).get('name', ''),
-                            'current_score_home': game.get('scores', {}).get('localteam_score', 0),
-                            'current_score_away': game.get('scores', {}).get('visitorteam_score', 0),
-                            'current_minute': game.get('time', {}).get('minute', 0),
-                            'half': '1st' if game.get('time', {}).get('minute', 0) <= 45 else '2nd',
+                            'home_team': home_team,
+                            'away_team': away_team,
+                            'league': game.get('league', {}).get('name', ''),
+                            'current_score_home': home_score,
+                            'current_score_away': away_score,
+                            'current_minute': game.get('state', {}).get('minute', 0) or 0,
+                            'half': '1st' if game.get('state', {}).get('minute', 0) <= 45 else '2nd',
                             'is_eligible': True,
                             'fixture_id': f"sm_{game.get('id', 0)}",
                             'live_data_source': 'sportmonks',
-                            'country': game.get('league', {}).get('data', {}).get('country', {}).get('data', {}).get('name', ''),
+                            'country': game.get('league', {}).get('country', {}).get('name', ''),
                             'season': '2024/25',
                             'round': 'Ao Vivo'
                         }
@@ -320,9 +337,11 @@ class MultiAPIFootballManager:
                         matches.append(match)
                         
                 elif response.status_code == 401:
-                    logger.error("🔑 SportMonks: API Key inválida")
+                    logger.error("🔑 SportMonks: Token inválido")
+                elif response.status_code == 422:
+                    logger.error("🔑 SportMonks: Parâmetros inválidos")
                 else:
-                    logger.error(f"SportMonks erro {response.status_code}")
+                    logger.error(f"SportMonks erro {response.status_code}: {response.text}")
                     
         except Exception as e:
             logger.error(f"Erro ao buscar SportMonks: {e}")
