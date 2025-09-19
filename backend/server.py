@@ -713,7 +713,77 @@ async def clear_analyses():
     })
     return {"message": f"Removidas {result.deleted_count} análises do dia"}
 
-@api_router.get("/stats/today")
+@api_router.post("/adapt-algorithm")
+async def adapt_algorithm_based_on_reference():
+    """Endpoint para adaptação contínua baseada no grupo de referência"""
+    try:
+        # Esta função seria chamada quando o usuário reportar que o grupo de referência 
+        # enviou uma aposta que nosso bot não detectou
+        
+        # Por enquanto, vamos ajustar o algoritmo para ser mais sensível
+        settings = await db.bot_settings.find_one({})
+        if settings:
+            # Reduzir threshold em 5% para capturar mais oportunidades
+            new_threshold = max(settings.get('min_probability_threshold', 0.60) - 0.05, 0.45)
+            
+            await db.bot_settings.update_one(
+                {},
+                {'$set': {
+                    'min_probability_threshold': new_threshold,
+                    'updated_at': datetime.now(timezone.utc)
+                }}
+            )
+            
+            logger.info(f"Algoritmo adaptado: threshold reduzido para {new_threshold:.2%}")
+            
+            return {
+                "message": f"Algoritmo adaptado! Threshold ajustado para {new_threshold:.2%}",
+                "new_threshold": new_threshold,
+                "action": "Monitoramento mais sensível ativado"
+            }
+        else:
+            return {"message": "Bot não configurado"}
+            
+    except Exception as e:
+        logger.error(f"Erro ao adaptar algoritmo: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.post("/report-missed-opportunity")
+async def report_missed_opportunity(opportunity: dict):
+    """Reportar oportunidade que o grupo enviou mas nosso bot não detectou"""
+    try:
+        # Salvar a oportunidade perdida para análise
+        missed_opportunity = {
+            "id": str(uuid.uuid4()),
+            "home_team": opportunity.get("home_team"),
+            "away_team": opportunity.get("away_team"),
+            "league": opportunity.get("league"),
+            "reference_group_sent": True,
+            "our_bot_sent": False,
+            "reported_at": datetime.now(timezone.utc),
+            "notes": opportunity.get("notes", "")
+        }
+        
+        await db.missed_opportunities.insert_one(missed_opportunity)
+        
+        # Adaptar algoritmo automaticamente
+        adaptation_result = await adapt_algorithm_based_on_reference()
+        
+        return {
+            "message": "Oportunidade perdida registrada e algoritmo adaptado",
+            "missed_opportunity": missed_opportunity,
+            "adaptation": adaptation_result
+        }
+        
+    except Exception as e:
+        logger.error(f"Erro ao reportar oportunidade perdida: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/missed-opportunities")
+async def get_missed_opportunities(limit: int = 20):
+    """Lista oportunidades perdidas para análise"""
+    opportunities = await db.missed_opportunities.find({}, {'_id': 0}).sort('reported_at', -1).limit(limit).to_list(limit)
+    return opportunities
 async def get_today_stats():
     """Estatísticas do dia atual"""
     today = date.today()
