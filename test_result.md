@@ -214,6 +214,18 @@ frontend:
           agent: "main"
           comment: "Added automatic data refresh every 5 minutes and manual refresh buttons"
 
+  - task: "Live Games Counter Display"
+    implemented: true
+    working: true
+    file: "App.js"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "Added real-time live games counter with automatic updates every 30 seconds. Includes new 'Jogos Elegíveis' card in stats section and dedicated 'Jogos Elegíveis Ao Vivo' section with detailed game table, timestamp display, manual refresh button, and mode indicator. Screenshots confirm proper implementation and functionality."
+
 metadata:
   created_by: "main_agent"
   version: "1.0"
