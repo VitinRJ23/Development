@@ -94,7 +94,7 @@ const BotDashboard = () => {
   const runManualCheck = async () => {
     setLoading(true);
     try {
-      await axios.post(`${API}/manual-check`);
+      await axios.post(`${API}/manual-live-check`);
       setStatus('Verificação manual executada!');
       setTimeout(() => {
         loadAnalyses();
@@ -104,6 +104,22 @@ const BotDashboard = () => {
       }, 2000);
     } catch (error) {
       setStatus(`Erro: ${error.response?.data?.detail || error.message}`);
+      setTimeout(() => setStatus(''), 5000);
+    }
+    setLoading(false);
+  };
+
+  const testTelegramNotification = async () => {
+    setLoading(true);
+    try {
+      const response = await axios.post(`${API}/test-telegram-notification`);
+      setStatus('📱 Notificação de teste enviada para o Telegram!');
+      setTimeout(() => {
+        loadTelegramMessages();
+        setStatus('');
+      }, 3000);
+    } catch (error) {
+      setStatus(`Erro no teste: ${error.response?.data?.detail || error.message}`);
       setTimeout(() => setStatus(''), 5000);
     }
     setLoading(false);
