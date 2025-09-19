@@ -201,21 +201,6 @@ const BotDashboard = () => {
   const clearAnalyses = async () => {
     if (window.confirm('Tem certeza que deseja limpar todas as análises?')) {
       try {
-        await axios.delete(`${API}/live-analyses`);
-        setStatus('Análises removidas!');
-        loadAnalyses();
-        loadRecommendedAnalyses();
-        setTimeout(() => setStatus(''), 3000);
-      } catch (error) {
-        setStatus(`Erro: ${error.response?.data?.detail || error.message}`);
-        setTimeout(() => setStatus(''), 5000);
-      }
-    }
-  };
-
-  const clearAnalyses = async () => {
-    if (window.confirm('Tem certeza que deseja limpar todas as análises?')) {
-      try {
         await axios.delete(`${API}/analyses`);
         setStatus('Análises removidas!');
         loadAnalyses();
