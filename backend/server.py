@@ -1182,6 +1182,7 @@ async def search_specific_game(home_team: str, away_team: str):
             
     except Exception as e:
         return {"error": str(e)}
+@api_router.post("/system-mode")
 async def set_system_mode(mode_data: SystemMode):
     """Alterna entre modo real e fictício"""
     try:
