@@ -1755,8 +1755,8 @@ async def get_api_status():
         if not multi_api.api_futebol_br_key:
             status["recommendations"].append("Configure API_FUTEBOL_BR_KEY para cobertura de jogos brasileiros")
         
-        if not multi_api.sportmonks_key:
-            status["recommendations"].append("Configure RAPIDAPI_KEY para SportMonks (180 calls/hora grátis)")
+        if not multi_api.sportmonks_token:
+            status["recommendations"].append("Configure SPORTMONKS_TOKEN para SportMonks")
         
         if not multi_api.football_data_key:
             status["recommendations"].append("Configure FOOTBALL_DATA_KEY para Football-Data.org")
