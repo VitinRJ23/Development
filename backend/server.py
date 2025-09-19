@@ -495,6 +495,11 @@ async def get_bot_settings():
     settings = await db.bot_settings.find_one({})
     if not settings:
         return {"message": "Bot não configurado"}
+    
+    # Remove o _id do MongoDB para evitar problemas de serialização
+    if '_id' in settings:
+        del settings['_id']
+    
     return settings
 
 @api_router.get("/analyses", response_model=List[GameAnalysis])
