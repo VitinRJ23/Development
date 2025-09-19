@@ -501,9 +501,9 @@ async def send_telegram_notification(chat_id: str, analysis: GameAnalysis):
         return False
     
     try:
-        # Template baseado na imagem fornecida
-        message = f"""⚽🏆 M.Tips CyberGol ⚽🏆
-⚽🏆 M.Tips CyberGol ⚽🏆
+        # Template baseado na imagem fornecida - ATUALIZADO
+        message = f"""⚽🏆 Rogerin.Tips Peladeiro ⚽🏆
+⚽🏆 Rogerin.Tips Peladeiro ⚽🏆
 
 🏟️ {analysis.league}
 {analysis.home_team} vs {analysis.away_team}
