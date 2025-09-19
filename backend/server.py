@@ -569,52 +569,91 @@ class LiveFootballAPI:
             return []
     
     async def get_fictional_matches(self):
-        """Gera jogos fictícios para teste"""
+        """Gera jogos fictícios para teste - VERSÃO EXPANDIDA MULTI-API"""
         import random
         from datetime import datetime
         
-        # Jogos fictícios para demonstração
-        fictional_teams = [
-            ('Manchester City', 'Liverpool', 'Premier League'),
-            ('Real Madrid', 'Barcelona', 'La Liga'),
-            ('Bayern Munich', 'Borussia Dortmund', 'Bundesliga'),
-            ('Juventus', 'Inter Milan', 'Serie A'),
-            ('PSG', 'Marseille', 'Ligue 1'),
-            ('Flamengo', 'Palmeiras', 'Campeonato Brasileiro'),
-            ('Arsenal', 'Chelsea', 'Premier League'),
-            ('Atlético Madrid', 'Sevilla', 'La Liga'),
-            ('Ajax', 'Feyenoord', 'Eredivisie'),
-            ('Celtic', 'Rangers', 'Scottish Premiership')
-        ]
+        # Jogos fictícios simulando múltiplas APIs
+        fictional_sources = {
+            'api-football': [
+                ('Manchester City', 'Liverpool', 'Premier League', 'Inglaterra'),
+                ('Real Madrid', 'Barcelona', 'La Liga', 'Espanha'),
+                ('Bayern Munich', 'Borussia Dortmund', 'Bundesliga', 'Alemanha'),
+                ('Juventus', 'Inter Milan', 'Serie A', 'Itália'),
+                ('PSG', 'Marseille', 'Ligue 1', 'França'),
+            ],
+            'sportmonks': [
+                ('Ajax', 'Feyenoord', 'Eredivisie', 'Holanda'),
+                ('Celtic', 'Rangers', 'Scottish Premiership', 'Escócia'),
+                ('Benfica', 'Porto', 'Primeira Liga', 'Portugal'),
+                ('Olympiacos', 'Panathinaikos', 'Super League', 'Grécia'),
+                ('Galatasaray', 'Fenerbahce', 'Süper Lig', 'Turquia'),
+            ],
+            'api-futebol.com.br': [
+                ('Flamengo', 'Palmeiras', 'Campeonato Brasileiro', 'Brasil'),
+                ('Corinthians', 'São Paulo', 'Campeonato Brasileiro', 'Brasil'),
+                ('Boca Juniors', 'River Plate', 'Primera División', 'Argentina'),
+                ('Santos', 'Atlético-MG', 'Campeonato Brasileiro', 'Brasil'),
+                ('Grêmio', 'Internacional', 'Campeonato Brasileiro', 'Brasil'),
+            ],
+            'football-data.org': [
+                ('Arsenal', 'Chelsea', 'Premier League', 'Inglaterra'),
+                ('AC Milan', 'Napoli', 'Serie A', 'Itália'),
+                ('Atletico Madrid', 'Sevilla', 'La Liga', 'Espanha'),
+                ('Lyon', 'Monaco', 'Ligue 1', 'França'),
+                ('Borussia M\'gladbach', 'RB Leipzig', 'Bundesliga', 'Alemanha'),
+            ]
+        }
         
-        # Gerar 3-6 jogos fictícios
-        num_games = random.randint(3, 6)
         fictional_matches = []
         
-        selected_teams = random.sample(fictional_teams, num_games)
-        
-        for home, away, league in selected_teams:
-            minute = random.randint(5, 21)  # Entre 5 e 21 minutos
+        # Gerar jogos para cada API simulada
+        for api_source, teams_list in fictional_sources.items():
+            # Escolher aleatoriamente quantos jogos dessa "API"
+            num_games = random.randint(2, 4)
+            selected_teams = random.sample(teams_list, min(num_games, len(teams_list)))
             
-            fictional_match = {
-                'home_team': home,
-                'away_team': away,
-                'league': league,
-                'current_score_home': 0,
-                'current_score_away': 0,
-                'current_minute': minute,
-                'half': '1st',
-                'is_eligible': True,
-                'fixture_id': f"fictional_{random.randint(1000, 9999)}",
-                'live_data_source': 'fictional',
-                'country': 'Fictício',
-                'season': '2024/25',
-                'round': 'Teste'
-            }
-            
-            fictional_matches.append(fictional_match)
+            for home, away, league, country in selected_teams:
+                minute = random.randint(5, 21)  # Entre 5 e 21 minutos
+                
+                # Criar alguns jogos 0x0 (elegíveis) e outros com gols
+                is_scoreless = random.random() < 0.4  # 40% chance de ser 0x0
+                
+                if is_scoreless:
+                    home_score = 0
+                    away_score = 0
+                else:
+                    home_score = random.randint(0, 2)
+                    away_score = random.randint(0, 2)
+                
+                fictional_match = {
+                    'home_team': home,
+                    'away_team': away,
+                    'league': league,
+                    'current_score_home': home_score,
+                    'current_score_away': away_score,
+                    'current_minute': minute,
+                    'half': '1st',
+                    'is_eligible': True,
+                    'fixture_id': f"fictional_{api_source}_{random.randint(1000, 9999)}",
+                    'live_data_source': api_source,
+                    'country': country,
+                    'season': '2024/25',
+                    'round': 'Teste Fictício'
+                }
+                
+                fictional_matches.append(fictional_match)
         
-        logger.info(f"🎭 Gerados {len(fictional_matches)} jogos FICTÍCIOS para teste")
+        logger.info(f"🎭 Gerados {len(fictional_matches)} jogos FICTÍCIOS de múltiplas APIs simuladas")
+        
+        # Log por fonte
+        source_count = {}
+        for match in fictional_matches:
+            source = match['live_data_source']
+            source_count[source] = source_count.get(source, 0) + 1
+        
+        logger.info(f"📊 Distribuição fictícia: {source_count}")
+        
         return fictional_matches
     
     async def get_specific_match_data(self, fixture_id: int):
