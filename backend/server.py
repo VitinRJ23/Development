@@ -372,12 +372,23 @@ class FootballAnalyzer:
         import random
         random.seed(hash(team_name))  # Seed consistente para cada time
         
-        return {
-            'first_half_goals_avg': random.uniform(0.5, 1.5),
-            'recent_form_goals': random.uniform(0.8, 2.2),
-            'home_advantage': random.uniform(0.1, 0.4),
-            'games_played': random.randint(15, 30)
-        }
+        # Alguns times terão estatísticas melhores para demonstrar análises recomendadas
+        high_performance_teams = ['Flamengo', 'Palmeiras', 'Atlético-MG', 'Corinthians']
+        
+        if team_name in high_performance_teams:
+            return {
+                'first_half_goals_avg': random.uniform(1.2, 1.8),
+                'recent_form_goals': random.uniform(1.5, 2.5),
+                'home_advantage': random.uniform(0.2, 0.5),
+                'games_played': random.randint(20, 35)
+            }
+        else:
+            return {
+                'first_half_goals_avg': random.uniform(0.5, 1.5),
+                'recent_form_goals': random.uniform(0.8, 2.2),
+                'home_advantage': random.uniform(0.1, 0.4),
+                'games_played': random.randint(15, 30)
+            }
     
     async def get_head_to_head_stats(self, home_team: str, away_team: str) -> dict:
         """Busca estatísticas de confrontos diretos"""
