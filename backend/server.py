@@ -516,7 +516,7 @@ async def monitor_matches():
                     continue
                 
                 # Analisar jogo
-                analysis = await analyzer.analyze_match(match_data)
+                analysis = await analyzer.analyze_match(match_data, threshold)
                 
                 # Salvar análise
                 await db.game_analyses.insert_one(analysis.dict())
