@@ -943,6 +943,10 @@ async def add_manual_game(manual_input: ManualGameInput):
             'live_data_source': 'manual_input'
         }
         
+        # Obter configurações para threshold
+        settings = await db.bot_settings.find_one({})
+        threshold = settings.get('min_probability_threshold', 0.75) if settings else 0.75
+        
         # Analisar o jogo
         analyzer = FootballAnalyzer()
         analysis = await analyzer.analyze_live_match(manual_match)
@@ -951,20 +955,49 @@ async def add_manual_game(manual_input: ManualGameInput):
             # Salvar análise
             await db.live_game_analyses.insert_one(analysis.dict())
             
-            # Se recomendado, enviar notificação
+            # Determinar status da recomendação
+            recommendation_status = "✅ Aposta recomendada" if analysis.recommended else "❌ Aposta recusada"
+            recommendation_reason = ""
+            
             if analysis.recommended:
-                settings = await db.bot_settings.find_one({})
+                recommendation_reason = f"Probabilidade {analysis.probability_score:.1%} ≥ {threshold:.1%} e odd {analysis.recommended_odd:.2f} adequada"
+            else:
+                reasons = []
+                if analysis.probability_score < threshold:
+                    reasons.append(f"Probabilidade {analysis.probability_score:.1%} < {threshold:.1%}")
+                if analysis.recommended_odd < 1.5:
+                    reasons.append(f"Odd {analysis.recommended_odd:.2f} < 1.5")
+                elif analysis.recommended_odd > 2.5:
+                    reasons.append(f"Odd {analysis.recommended_odd:.2f} > 2.5")
+                
+                recommendation_reason = " | ".join(reasons) if reasons else "Critérios não atendidos"
+            
+            # Se recomendado, enviar notificação
+            notification_sent = False
+            if analysis.recommended:
                 if settings and settings.get('group_chat_id'):
-                    await send_telegram_notification(settings['group_chat_id'], analysis)
+                    notification_sent = await send_telegram_notification(settings['group_chat_id'], analysis)
             
             return {
                 "status": "success",
-                "message": f"Jogo '{home_team} x {away_team}' adicionado e analisado",
-                "analysis": {
+                "message": f"Jogo '{home_team} x {away_team}' analisado com sucesso",
+                "game_info": {
+                    "home_team": home_team,
+                    "away_team": away_team,
+                    "league": manual_input.league,
+                    "current_minute": manual_input.current_minute
+                },
+                "analysis_result": {
                     "probability": f"{analysis.probability_score:.1%}",
                     "recommended_odd": analysis.recommended_odd,
+                    "recommendation_status": recommendation_status,
+                    "recommendation_reason": recommendation_reason,
                     "recommended": analysis.recommended,
                     "analysis_id": analysis.id
+                },
+                "notification_info": {
+                    "sent": notification_sent,
+                    "message": "Notificação enviada para Telegram" if notification_sent else "Não enviada (aposta não recomendada ou chat não configurado)"
                 }
             }
         else:
