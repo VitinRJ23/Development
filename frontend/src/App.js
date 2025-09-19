@@ -41,15 +41,25 @@ const BotDashboard = () => {
     loadTelegramMessages();
     loadResultsStats();
     loadSystemMode();
+    loadLiveGamesCount();
     
     const interval = setInterval(() => {
       loadAnalyses();
       loadRecommendedAnalyses();
       loadTelegramMessages();
       loadResultsStats();
+      loadLiveGamesCount(); // Atualizar contador automaticamente
     }, 300000);
     
-    return () => clearInterval(interval);
+    // Intervalo mais frequente para contador de jogos ao vivo (30 segundos)
+    const liveInterval = setInterval(() => {
+      loadLiveGamesCount();
+    }, 30000);
+    
+    return () => {
+      clearInterval(interval);
+      clearInterval(liveInterval);
+    };
   }, []);
 
   const loadBotSettings = async () => {
