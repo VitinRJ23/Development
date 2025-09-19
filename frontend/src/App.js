@@ -139,10 +139,10 @@ const BotDashboard = () => {
         <div className="max-w-7xl mx-auto">
           <h1 className="text-3xl font-bold flex items-center">
             <span className="mr-3">⚽</span>
-            Bot M.Tips CyberGol - Bet365
+            Bot Rogerin.Tips Peladeiro - Bet365
           </h1>
           <p className="mt-2 text-green-100">
-            Monitoramento inteligente - Mais de 0.5 Gols no 1º Tempo (Jogos do Dia)
+            Monitoramento inteligente - Mais de 0.5 Gols no 1º Tempo (Todas as Ligas)
           </p>
         </div>
       </div>
