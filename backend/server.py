@@ -497,11 +497,10 @@ class LiveFootballAPI:
             
         try:
             async with httpx.AsyncClient(headers=self.headers, timeout=30.0) as client:
-                # Buscar jogos ao vivo no primeiro tempo
+                # Buscar TODOS os jogos ao vivo (1º e 2º tempo)
                 url = f"{self.base_url}/fixtures"
                 params = {
-                    'live': 'all',  # Todos os jogos ao vivo
-                    'status': '1H'  # Apenas primeiro tempo
+                    'live': 'all'  # Todos os jogos ao vivo - vamos filtrar depois
                 }
                 
                 logger.info(f"🔴 Buscando jogos ao vivo na API-Football...")
