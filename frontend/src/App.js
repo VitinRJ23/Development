@@ -681,7 +681,20 @@ const BotDashboard = () => {
           )}
         </div>
 
-        {/* Recent Telegram Messages */}
+        {/* Recommended Analyses */}
+        <div className="bg-white rounded-lg shadow-lg p-6 mb-8">
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-2xl font-bold text-gray-800 flex items-center">
+              <span className="mr-2">⭐</span>
+              Análises Recomendadas ({systemMode === 'real' ? 'REAL' : 'FICTÍCIO'})
+            </h2>
+            <button
+              onClick={clearAnalyses}
+              className="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 text-sm"
+            >
+              Limpar Análises
+            </button>
+          </div>
         <div className="bg-white rounded-lg shadow-lg p-6">
           <h2 className="text-2xl font-bold text-gray-800 mb-6 flex items-center">
             <span className="mr-2">💬</span>
