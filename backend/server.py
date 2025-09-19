@@ -784,6 +784,7 @@ async def get_missed_opportunities(limit: int = 20):
     """Lista oportunidades perdidas para análise"""
     opportunities = await db.missed_opportunities.find({}, {'_id': 0}).sort('reported_at', -1).limit(limit).to_list(limit)
     return opportunities
+@api_router.get("/stats/today")
 async def get_today_stats():
     """Estatísticas do dia atual"""
     today = date.today()
@@ -810,11 +811,19 @@ async def get_today_stats():
         }
     })
     
+    missed_opportunities = await db.missed_opportunities.count_documents({
+        'reported_at': {
+            '$gte': datetime.combine(today, datetime.min.time()),
+            '$lt': datetime.combine(today + timedelta(days=1), datetime.min.time())
+        }
+    })
+    
     return {
         "date": today.strftime('%d/%m/%Y'),
         "total_analyses": total_analyses,
         "recommended_analyses": recommended_analyses,
-        "notifications_sent": notifications_sent
+        "notifications_sent": notifications_sent,
+        "missed_opportunities": missed_opportunities
     }
 
 # Scheduler setup
