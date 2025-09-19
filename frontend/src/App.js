@@ -588,7 +588,7 @@ const BotDashboard = () => {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid md:grid-cols-4 gap-6 mb-8">
+        <div className="grid md:grid-cols-5 gap-6 mb-8">
           <div className="bg-white rounded-lg shadow p-6">
             <div className="flex items-center">
               <div className="p-2 bg-blue-100 rounded-lg">
@@ -621,6 +621,21 @@ const BotDashboard = () => {
               <div className="ml-4">
                 <p className="text-sm font-medium text-gray-600">Notificações</p>
                 <p className="text-2xl font-bold text-purple-600">{telegramMessages.length}</p>
+              </div>
+            </div>
+          </div>
+          
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center">
+              <div className="p-2 bg-orange-100 rounded-lg">
+                <span className="text-2xl">⚽</span>
+              </div>
+              <div className="ml-4">
+                <p className="text-sm font-medium text-gray-600">Jogos Elegíveis</p>
+                <p className="text-2xl font-bold text-orange-600">{liveGamesCount.eligible_games_count}</p>
+                <p className="text-xs text-gray-500">
+                  {liveGamesCount.total_live_games} total · {liveGamesCount.mode}
+                </p>
               </div>
             </div>
           </div>
