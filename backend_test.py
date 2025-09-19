@@ -356,6 +356,7 @@ class BackendTester:
             ("Get Analyses API", self.test_get_analyses),
             ("Get Recommended Analyses API", self.test_get_recommended_analyses),
             ("Get Telegram Messages API", self.test_get_telegram_messages),
+            ("Bet365 Scraping Functionality", self.test_bet365_scraping_functionality),
             ("Analysis Algorithm Integration", self.test_analysis_algorithm_integration),
             ("Clear Analyses API", self.test_clear_analyses),
         ]
