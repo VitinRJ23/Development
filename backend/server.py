@@ -844,6 +844,210 @@ async def get_api_setup_instructions():
         "test_endpoint": "/api/test-api-connection"
     }
 
+@api_router.post("/manual-game")
+async def add_manual_game(manual_input: ManualGameInput):
+    """Adiciona um jogo manualmente para teste"""
+    try:
+        # Parser do texto do jogo
+        game_text = manual_input.game_text.strip()
+        
+        # Suportar tanto "x" quanto "vs"
+        if " x " in game_text:
+            teams = game_text.split(" x ")
+        elif " vs " in game_text:
+            teams = game_text.split(" vs ")
+        else:
+            raise HTTPException(status_code=400, detail="Formato inválido. Use 'Time A x Time B' ou 'Time A vs Time B'")
+        
+        if len(teams) != 2:
+            raise HTTPException(status_code=400, detail="Deve conter exatamente dois times")
+        
+        home_team = teams[0].strip()
+        away_team = teams[1].strip()
+        
+        if not home_team or not away_team:
+            raise HTTPException(status_code=400, detail="Nomes dos times não podem estar vazios")
+        
+        # Criar dados do jogo manual
+        manual_match = {
+            'home_team': home_team,
+            'away_team': away_team,
+            'league': manual_input.league,
+            'current_score_home': 0,
+            'current_score_away': 0,
+            'current_minute': manual_input.current_minute,
+            'half': '1st',
+            'is_eligible': True,
+            'live_data_source': 'manual_input'
+        }
+        
+        # Analisar o jogo
+        analyzer = FootballAnalyzer()
+        analysis = await analyzer.analyze_live_match(manual_match)
+        
+        if analysis:
+            # Salvar análise
+            await db.live_game_analyses.insert_one(analysis.dict())
+            
+            # Se recomendado, enviar notificação
+            if analysis.recommended:
+                settings = await db.bot_settings.find_one({})
+                if settings and settings.get('group_chat_id'):
+                    await send_telegram_notification(settings['group_chat_id'], analysis)
+            
+            return {
+                "status": "success",
+                "message": f"Jogo '{home_team} x {away_team}' adicionado e analisado",
+                "analysis": {
+                    "probability": f"{analysis.probability_score:.1%}",
+                    "recommended_odd": analysis.recommended_odd,
+                    "recommended": analysis.recommended,
+                    "analysis_id": analysis.id
+                }
+            }
+        else:
+            raise HTTPException(status_code=400, detail="Erro ao analisar o jogo")
+            
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Erro ao adicionar jogo manual: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.post("/system-mode")
+async def set_system_mode(mode_data: SystemMode):
+    """Alterna entre modo real e fictício"""
+    try:
+        if mode_data.mode not in ["real", "fictional"]:
+            raise HTTPException(status_code=400, detail="Modo deve ser 'real' ou 'fictional'")
+        
+        # Salvar modo no banco
+        await db.system_mode.replace_one({}, mode_data.dict(), upsert=True)
+        
+        logger.info(f"Sistema alterado para modo: {mode_data.mode}")
+        
+        return {
+            "status": "success",
+            "message": f"Sistema alterado para modo {mode_data.mode.upper()}",
+            "mode": mode_data.mode,
+            "description": "Modo REAL: dados da API-Football" if mode_data.mode == "real" else "Modo FICTÍCIO: dados simulados para teste"
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Erro ao alterar modo do sistema: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/system-mode")
+async def get_system_mode():
+    """Obtém o modo atual do sistema"""
+    try:
+        mode = await db.system_mode.find_one({})
+        if not mode:
+            # Modo padrão é real
+            default_mode = SystemMode(mode="real")
+            await db.system_mode.insert_one(default_mode.dict())
+            return {"mode": "real", "description": "Modo REAL: dados da API-Football"}
+        
+        if '_id' in mode:
+            del mode['_id']
+        
+        description = "Modo REAL: dados da API-Football" if mode['mode'] == "real" else "Modo FICTÍCIO: dados simulados para teste"
+        
+        return {
+            "mode": mode['mode'],
+            "description": description,
+            "updated_at": mode.get('updated_at')
+        }
+        
+    except Exception as e:
+        logger.error(f"Erro ao obter modo do sistema: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.post("/game-result")
+async def record_game_result(result_data: dict):
+    """Registra o resultado real de um jogo analisado"""
+    try:
+        required_fields = ['analysis_id', 'actual_result', 'first_half_goals']
+        
+        for field in required_fields:
+            if field not in result_data:
+                raise HTTPException(status_code=400, detail=f"Campo obrigatório: {field}")
+        
+        if result_data['actual_result'] not in ['hit', 'miss']:
+            raise HTTPException(status_code=400, detail="actual_result deve ser 'hit' ou 'miss'")
+        
+        # Buscar a análise original
+        analysis = await db.live_game_analyses.find_one({'id': result_data['analysis_id']})
+        if not analysis:
+            raise HTTPException(status_code=404, detail="Análise não encontrada")
+        
+        # Criar registro de resultado
+        game_result = GameResult(
+            home_team=analysis['home_team'],
+            away_team=analysis['away_team'],
+            league=analysis['league'],
+            analysis_id=result_data['analysis_id'],
+            recommended=analysis['recommended'],
+            probability_score=analysis['probability_score'],
+            recommended_odd=analysis['recommended_odd'],
+            actual_result=result_data['actual_result'],
+            first_half_goals=result_data['first_half_goals'],
+            result_confirmed_at=datetime.now(timezone.utc)
+        )
+        
+        # Salvar resultado
+        await db.game_results.insert_one(game_result.dict())
+        
+        return {
+            "status": "success",
+            "message": f"Resultado registrado: {game_result.home_team} x {game_result.away_team}",
+            "result": {
+                "game": f"{game_result.home_team} x {game_result.away_team}",
+                "recommended": game_result.recommended,
+                "actual_result": game_result.actual_result,
+                "first_half_goals": game_result.first_half_goals
+            }
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Erro ao registrar resultado: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/results-stats")
+async def get_results_stats():
+    """Obtém estatísticas dos resultados do bot"""
+    try:
+        # Contar resultados totais
+        total_results = await db.game_results.count_documents({})
+        
+        # Contar acertos (hits)
+        hits = await db.game_results.count_documents({'actual_result': 'hit'})
+        
+        # Contar erros (misses)
+        misses = await db.game_results.count_documents({'actual_result': 'miss'})
+        
+        # Calcular precisão
+        accuracy = (hits / total_results * 100) if total_results > 0 else 0
+        
+        # Buscar últimos resultados
+        recent_results = await db.game_results.find({}, {'_id': 0}).sort('result_confirmed_at', -1).limit(10).to_list(10)
+        
+        return {
+            "total_games": total_results,
+            "hits": hits,
+            "misses": misses,
+            "accuracy": round(accuracy, 1),
+            "recent_results": recent_results
+        }
+        
+    except Exception as e:
+        logger.error(f"Erro ao obter estatísticas de resultados: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 @api_router.post("/test-telegram-notification")
 async def test_telegram_notification():
     """Envia uma notificação de teste para o grupo"""
