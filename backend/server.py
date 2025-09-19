@@ -96,6 +96,51 @@ class Bet365Scraper:
     async def get_football_matches(self):
         """Busca jogos de futebol disponíveis no bet365"""
         try:
+            # Para demonstração, vamos usar dados simulados já que bet365 tem proteções anti-bot
+            # Em produção, isso seria substituído por scraping real ou API oficial
+            sample_matches = [
+                {
+                    'home_team': 'Flamengo',
+                    'away_team': 'Palmeiras',
+                    'league': 'Campeonato Brasileiro',
+                    'match_time': datetime.now(timezone.utc).replace(hour=20, minute=0),
+                    'bet365_url': 'https://www.bet365.bet.br/match/flamengo-vs-palmeiras'
+                },
+                {
+                    'home_team': 'São Paulo',
+                    'away_team': 'Santos',
+                    'league': 'Campeonato Brasileiro',
+                    'match_time': datetime.now(timezone.utc).replace(hour=18, minute=30),
+                    'bet365_url': 'https://www.bet365.bet.br/match/sao-paulo-vs-santos'
+                },
+                {
+                    'home_team': 'Internacional',
+                    'away_team': 'Grêmio',
+                    'league': 'Campeonato Brasileiro',
+                    'match_time': datetime.now(timezone.utc).replace(hour=16, minute=0),
+                    'bet365_url': 'https://www.bet365.bet.br/match/internacional-vs-gremio'
+                },
+                {
+                    'home_team': 'Corinthians',
+                    'away_team': 'Vasco',
+                    'league': 'Campeonato Brasileiro',
+                    'match_time': datetime.now(timezone.utc).replace(hour=21, minute=30),
+                    'bet365_url': 'https://www.bet365.bet.br/match/corinthians-vs-vasco'
+                },
+                {
+                    'home_team': 'Atlético-MG',
+                    'away_team': 'Botafogo',
+                    'league': 'Campeonato Brasileiro',
+                    'match_time': datetime.now(timezone.utc).replace(hour=19, minute=0),
+                    'bet365_url': 'https://www.bet365.bet.br/match/atletico-mg-vs-botafogo'
+                }
+            ]
+            
+            logger.info(f"Retornando {len(sample_matches)} jogos simulados para demonstração")
+            return sample_matches
+            
+            # Código original de scraping (comentado para demonstração)
+            """
             async with httpx.AsyncClient(headers=self.headers, timeout=30.0) as client:
                 # URL da seção de futebol do bet365 Brasil
                 url = f"{self.base_url}/sport/football"
@@ -136,6 +181,7 @@ class Bet365Scraper:
                 
                 logger.info(f"Encontrados {len(matches)} jogos no bet365")
                 return matches
+            """
                 
         except Exception as e:
             logger.error(f"Erro ao buscar jogos do bet365: {e}")
