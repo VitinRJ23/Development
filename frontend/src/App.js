@@ -427,6 +427,68 @@ const BotDashboard = () => {
           </div>
         </div>
 
+        {/* Manual Analysis Result */}
+        {lastAnalysisResult && (
+          <div className="bg-white rounded-lg shadow-lg p-6 mb-8 border-l-4 border-blue-500">
+            <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center">
+              <span className="mr-2">🎯</span>
+              Resultado da Análise Manual
+            </h2>
+            
+            <div className="grid md:grid-cols-2 gap-6">
+              {/* Game Info */}
+              <div className="bg-gray-50 rounded-lg p-4">
+                <h3 className="font-semibold text-gray-800 mb-2">Informações do Jogo</h3>
+                <div className="space-y-2 text-sm">
+                  <p><span className="font-medium">Jogo:</span> {lastAnalysisResult.game_info.home_team} x {lastAnalysisResult.game_info.away_team}</p>
+                  <p><span className="font-medium">Liga:</span> {lastAnalysisResult.game_info.league}</p>
+                  <p><span className="font-medium">Tempo:</span> {lastAnalysisResult.game_info.current_minute}min (1º Tempo)</p>
+                </div>
+              </div>
+              
+              {/* Analysis Result */}
+              <div className="bg-gray-50 rounded-lg p-4">
+                <h3 className="font-semibold text-gray-800 mb-2">Análise do Algoritmo</h3>
+                <div className="space-y-2 text-sm">
+                  <p><span className="font-medium">Probabilidade:</span> {lastAnalysisResult.analysis_result.probability}</p>
+                  <p><span className="font-medium">Odd Recomendada:</span> {lastAnalysisResult.analysis_result.recommended_odd.toFixed(2)}</p>
+                </div>
+              </div>
+            </div>
+            
+            {/* Recommendation Status */}
+            <div className="mt-6 text-center">
+              <div className={`inline-flex items-center px-6 py-3 rounded-lg text-lg font-bold ${
+                lastAnalysisResult.analysis_result.recommended
+                  ? 'bg-green-100 text-green-800 border border-green-300'
+                  : 'bg-red-100 text-red-800 border border-red-300'
+              }`}>
+                {lastAnalysisResult.analysis_result.recommendation_status}
+              </div>
+              
+              <p className="mt-2 text-sm text-gray-600">
+                <span className="font-medium">Motivo:</span> {lastAnalysisResult.analysis_result.recommendation_reason}
+              </p>
+              
+              {lastAnalysisResult.notification_info && (
+                <p className="mt-2 text-sm text-gray-500">
+                  <span className="font-medium">Telegram:</span> {lastAnalysisResult.notification_info.message}
+                </p>
+              )}
+            </div>
+            
+            {/* Close Button */}
+            <div className="mt-4 text-center">
+              <button
+                onClick={() => setLastAnalysisResult(null)}
+                className="text-gray-500 hover:text-gray-700 text-sm"
+              >
+                Fechar resultado
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Results Statistics */}
         <div className="bg-white rounded-lg shadow-lg p-6 mb-8">
           <h2 className="text-2xl font-bold text-gray-800 mb-6 flex items-center">
