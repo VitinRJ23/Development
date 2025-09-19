@@ -1730,10 +1730,10 @@ async def get_live_today_stats():
 
 @api_router.get("/live-games-count")
 async def get_live_games_count():
-    """Retorna a quantidade atual de jogos sendo analisados em tempo real"""
+    """Retorna a quantidade atual de jogos sendo analisados em tempo real de TODAS as APIs"""
     try:
-        # Instanciar o analisador de jogos ao vivo
-        api = LiveFootballAPI()
+        # Instanciar o novo gerenciador multi-API
+        multi_api = MultiAPIFootballManager()
         analyzer = FootballAnalyzer()
         
         # Pegar configuração do sistema para verificar se está em modo real ou fictício
@@ -1742,11 +1742,18 @@ async def get_live_games_count():
         fictional_mode = system_mode_doc.get('mode', 'real') == 'fictional'
         
         if fictional_mode:
-            # Modo fictício - usar jogos fictícios
-            live_matches = await api.get_fictional_matches()
+            # Modo fictício - usar jogos fictícios da API principal
+            live_matches = await multi_api.api_football.get_fictional_matches()
+            api_sources = {'Fictício': len(live_matches)}
         else:
-            # Modo real - usar API real
-            live_matches = await api.get_live_matches()
+            # Modo real - usar TODAS as APIs disponíveis
+            live_matches = await multi_api.get_live_matches_from_all_sources()
+            
+            # Coletar estatísticas por fonte
+            api_sources = {}
+            for match in live_matches:
+                source = match.get('live_data_source', 'unknown')
+                api_sources[source] = api_sources.get(source, 0) + 1
         
         # Filtrar apenas jogos elegíveis (0x0, 1º tempo, ≤21min)
         eligible_matches = []
@@ -1762,14 +1769,16 @@ async def get_live_games_count():
                 'away_team': match['away_team'],
                 'league': match['league'],
                 'minute': match['current_minute'],
-                'score': f"{match['current_score_home']}x{match['current_score_away']}"
+                'score': f"{match['current_score_home']}x{match['current_score_away']}",
+                'source': match.get('live_data_source', 'unknown')
             })
         
         return {
             "total_live_games": len(live_matches),
             "eligible_games_count": len(eligible_matches),
             "eligible_games": match_details,
-            "mode": "Fictício" if fictional_mode else "Real",
+            "mode": "Fictício" if fictional_mode else "Multi-API Real",
+            "api_sources": api_sources,
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "criteria": "0x0, 1º Tempo, ≤21 minutos"
         }
@@ -1781,6 +1790,7 @@ async def get_live_games_count():
             "eligible_games_count": 0,
             "eligible_games": [],
             "mode": "Erro",
+            "api_sources": {},
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "error": str(e)
         }
