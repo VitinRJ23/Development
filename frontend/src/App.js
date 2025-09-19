@@ -52,7 +52,7 @@ const BotDashboard = () => {
 
   const loadAnalyses = async () => {
     try {
-      const response = await axios.get(`${API}/analyses?limit=20`);
+      const response = await axios.get(`${API}/live-analyses?limit=20`);
       setAnalyses(response.data);
     } catch (error) {
       console.error('Erro ao carregar análises:', error);
@@ -61,7 +61,7 @@ const BotDashboard = () => {
 
   const loadRecommendedAnalyses = async () => {
     try {
-      const response = await axios.get(`${API}/analyses/recommended?limit=10`);
+      const response = await axios.get(`${API}/live-analyses/recommended?limit=10`);
       setRecommendedAnalyses(response.data);
     } catch (error) {
       console.error('Erro ao carregar análises recomendadas:', error);
