@@ -119,9 +119,9 @@ class MultiAPIFootballManager:
         self.api_futebol_br_key = os.environ.get('API_FUTEBOL_BR_KEY')
         self.api_futebol_br_url = 'https://api.api-futebol.com.br/v1'
         
-        # SportMonks via RapidAPI
-        self.sportmonks_key = os.environ.get('RAPIDAPI_KEY')
-        self.sportmonks_url = 'https://football-pro.p.rapidapi.com/api/v2'
+        # SportMonks (via API direta, não RapidAPI)
+        self.sportmonks_token = os.environ.get('SPORTMONKS_TOKEN')
+        self.sportmonks_url = 'https://api.sportmonks.com/v3'
         
         # Football-Data.org
         self.football_data_key = os.environ.get('FOOTBALL_DATA_KEY') 
