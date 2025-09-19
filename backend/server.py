@@ -183,7 +183,7 @@ class MultiAPIFootballManager:
                 api_results['API-Futebol.com.br'] = 0
         
         # 3. SportMonks
-        if self.sportmonks_key:
+        if self.sportmonks_token:
             try:
                 matches_sportmonks = await self.get_matches_from_sportmonks()
                 all_matches.extend(matches_sportmonks)
