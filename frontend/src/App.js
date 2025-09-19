@@ -381,6 +381,11 @@ const BotDashboard = () => {
                           {formatProbability(analysis.probability_score)}
                         </span>
                       </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
+                          {analysis.recommended_odd?.toFixed(2) || 'N/A'}
+                        </span>
+                      </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                         {formatDateTime(analysis.match_time)}
                       </td>
