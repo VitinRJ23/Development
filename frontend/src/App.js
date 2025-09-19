@@ -240,7 +240,6 @@ const BotDashboard = () => {
                 <option value={15}>15 minutos</option>
                 <option value={30}>30 minutos</option>
                 <option value={60}>1 hora</option>
-                <option value={120}>2 horas</option>
               </select>
             </div>
             
