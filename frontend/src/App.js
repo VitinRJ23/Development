@@ -150,6 +150,54 @@ const BotDashboard = () => {
     setLoading(false);
   };
 
+  const addManualGame = async () => {
+    if (!manualGame.trim()) {
+      setStatus('Digite um jogo no formato "Time A x Time B"');
+      setTimeout(() => setStatus(''), 3000);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await axios.post(`${API}/manual-game`, {
+        game_text: manualGame,
+        league: manualLeague,
+        current_minute: 15
+      });
+      setStatus(`✅ ${response.data.message}`);
+      setManualGame('');
+      setTimeout(() => {
+        loadAnalyses();
+        loadRecommendedAnalyses();
+        loadTelegramMessages();
+        setStatus('');
+      }, 2000);
+    } catch (error) {
+      setStatus(`Erro: ${error.response?.data?.detail || error.message}`);
+      setTimeout(() => setStatus(''), 5000);
+    }
+    setLoading(false);
+  };
+
+  const toggleSystemMode = async () => {
+    const newMode = systemMode === 'real' ? 'fictional' : 'real';
+    setLoading(true);
+    try {
+      await axios.post(`${API}/system-mode`, { mode: newMode });
+      setSystemMode(newMode);
+      setStatus(`Sistema alterado para modo ${newMode.toUpperCase()}`);
+      setTimeout(() => {
+        loadAnalyses();
+        loadRecommendedAnalyses();
+        setStatus('');
+      }, 2000);
+    } catch (error) {
+      setStatus(`Erro: ${error.response?.data?.detail || error.message}`);
+      setTimeout(() => setStatus(''), 5000);
+    }
+    setLoading(false);
+  };
+
   const clearAnalyses = async () => {
     if (window.confirm('Tem certeza que deseja limpar todas as análises?')) {
       try {
