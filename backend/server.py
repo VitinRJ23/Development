@@ -1694,7 +1694,63 @@ async def test_api_connection():
             "suggestion": "Verifique sua conexão com internet e API key"
         }
 
-@api_router.get("/stats/live-today")
+@api_router.get("/api-status")
+async def get_api_status():
+    """Retorna o status de todas as APIs configuradas"""
+    try:
+        multi_api = MultiAPIFootballManager()
+        
+        status = {
+            "apis": {
+                "API-Football": {
+                    "configured": bool(multi_api.api_football.api_key and multi_api.api_football.api_key != "your_api_key_here"),
+                    "url": multi_api.api_football.base_url,
+                    "status": "✅ Configurada" if multi_api.api_football.api_key and multi_api.api_football.api_key != "your_api_key_here" else "❌ Não configurada"
+                },
+                "API-Futebol.com.br": {
+                    "configured": bool(multi_api.api_futebol_br_key),
+                    "url": multi_api.api_futebol_br_url,
+                    "status": "✅ Configurada" if multi_api.api_futebol_br_key else "❌ Não configurada"
+                },
+                "SportMonks": {
+                    "configured": bool(multi_api.sportmonks_key),
+                    "url": multi_api.sportmonks_url,
+                    "status": "✅ Configurada" if multi_api.sportmonks_key else "❌ Não configurada"
+                },
+                "Football-Data.org": {
+                    "configured": bool(multi_api.football_data_key),
+                    "url": multi_api.football_data_url,
+                    "status": "✅ Configurada" if multi_api.football_data_key else "❌ Não configurada"
+                }
+            },
+            "total_configured": sum([
+                bool(multi_api.api_football.api_key and multi_api.api_football.api_key != "your_api_key_here"),
+                bool(multi_api.api_futebol_br_key),
+                bool(multi_api.sportmonks_key),
+                bool(multi_api.football_data_key)
+            ]),
+            "recommendations": []
+        }
+        
+        # Adicionar recomendações
+        if not multi_api.api_futebol_br_key:
+            status["recommendations"].append("Configure API_FUTEBOL_BR_KEY para cobertura de jogos brasileiros")
+        
+        if not multi_api.sportmonks_key:
+            status["recommendations"].append("Configure RAPIDAPI_KEY para SportMonks (180 calls/hora grátis)")
+        
+        if not multi_api.football_data_key:
+            status["recommendations"].append("Configure FOOTBALL_DATA_KEY para Football-Data.org")
+        
+        return status
+        
+    except Exception as e:
+        logger.error(f"Erro ao obter status das APIs: {e}")
+        return {
+            "apis": {},
+            "total_configured": 0,
+            "error": str(e)
+        }
 async def get_live_today_stats():
     """Estatísticas AO VIVO do dia atual"""
     today = date.today()
