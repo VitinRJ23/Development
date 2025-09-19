@@ -282,6 +282,7 @@ class MultiAPIFootballManager:
     async def get_matches_from_sportmonks(self):
         """Busca jogos do SportMonks via API direta"""
         matches = []
+        api_working = False
         
         try:
             # Testar diferentes endpoints do SportMonks
@@ -299,7 +300,12 @@ class MultiAPIFootballManager:
                         
                         if response.status_code == 200:
                             data = response.json()
+                            api_working = True
                             logger.info(f"✅ SportMonks funcionando com endpoint: {endpoint}")
+                            
+                            # Verificar se a resposta indica que a API está funcionando, mesmo sem jogos
+                            if 'subscription' in data or 'rate_limit' in data:
+                                logger.info("📊 SportMonks: API funcionando - sem jogos ao vivo no momento")
                             
                             # Processar dados baseado na estrutura da resposta
                             games_data = data.get('data', [])
@@ -326,8 +332,10 @@ class MultiAPIFootballManager:
                     logger.warning(f"Erro ao testar endpoint {endpoint}: {e}")
                     continue
             
-            if not matches:
+            if not api_working:
                 logger.error("🔑 SportMonks: Nenhum endpoint funcionou - token pode estar inválido ou expirado")
+            else:
+                logger.info(f"🟡 SportMonks: API funcionando, {len(matches)} jogos coletados")
                     
         except Exception as e:
             logger.error(f"Erro geral ao buscar SportMonks: {e}")
