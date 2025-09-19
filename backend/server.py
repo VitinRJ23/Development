@@ -795,6 +795,72 @@ async def get_system_status():
         logger.error(f"Erro ao obter status: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+@api_router.get("/api-setup-instructions")
+async def get_api_setup_instructions():
+    """Instruções para configurar a API-Football"""
+    return {
+        "instructions": {
+            "step_1": "Acesse https://rapidapi.com/api-sports/api/api-football",
+            "step_2": "Cadastre-se ou faça login no RapidAPI",
+            "step_3": "Clique em 'Subscribe to Test'",
+            "step_4": "Escolha um plano (Free: 100 requests/day, Basic: $10/month)",
+            "step_5": "Copie sua X-RapidAPI-Key da seção 'Header Parameters'",
+            "step_6": "Configure FOOTBALL_API_KEY no arquivo .env",
+            "step_7": "Reinicie o backend para aplicar as mudanças"
+        },
+        "plans_available": {
+            "free": "100 requests/day - Ideal para testes",
+            "basic": "$10/month - 1,000 requests/day",
+            "pro": "$25/month - 10,000 requests/day",
+            "ultra": "$50/month - 100,000 requests/day"
+        },
+        "current_status": {
+            "api_key_configured": bool(os.environ.get('FOOTBALL_API_KEY') and os.environ.get('FOOTBALL_API_KEY') != "your_api_key_here"),
+            "api_url": os.environ.get('FOOTBALL_API_URL', 'https://v3.football.api-sports.io')
+        },
+        "test_endpoint": "/api/test-api-connection"
+    }
+
+@api_router.get("/test-api-connection")
+async def test_api_connection():
+    """Testa a conexão com a API-Football"""
+    api = LiveFootballAPI()
+    
+    if not api.api_key or api.api_key == "your_api_key_here":
+        return {
+            "status": "error",
+            "message": "API Key não configurada",
+            "instructions": "Configure FOOTBALL_API_KEY no arquivo .env"
+        }
+    
+    try:
+        async with httpx.AsyncClient(headers=api.headers, timeout=10.0) as client:
+            # Testar endpoint básico
+            url = f"{api.base_url}/status"
+            response = await client.get(url)
+            
+            if response.status_code == 200:
+                data = response.json()
+                return {
+                    "status": "success",
+                    "message": "Conexão com API-Football estabelecida",
+                    "api_status": data.get('response', {}),
+                    "ready_for_live_monitoring": True
+                }
+            else:
+                return {
+                    "status": "error",
+                    "message": f"Erro na API: {response.status_code}",
+                    "response": response.text[:200] if response.text else "Sem resposta"
+                }
+                
+    except Exception as e:
+        return {
+            "status": "error",
+            "message": f"Erro de conexão: {str(e)}",
+            "suggestion": "Verifique sua conexão com internet e API key"
+        }
+
 @api_router.get("/stats/live-today")
 async def get_live_today_stats():
     """Estatísticas AO VIVO do dia atual"""
