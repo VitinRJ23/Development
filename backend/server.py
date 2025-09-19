@@ -937,6 +937,9 @@ async def add_manual_game(manual_input: ManualGameInput):
         if not home_team or not away_team:
             raise HTTPException(status_code=400, detail="Nomes dos times não podem estar vazios")
         
+        # Verificar se o sistema está em modo real e tentar buscar na API
+        api_search_result = await verify_game_in_api(home_team, away_team)
+        
         # Criar dados do jogo manual
         manual_match = {
             'home_team': home_team,
@@ -949,10 +952,6 @@ async def add_manual_game(manual_input: ManualGameInput):
             'is_eligible': True,
             'live_data_source': 'manual_input'
         }
-        
-        # Obter configurações para threshold
-        settings = await db.bot_settings.find_one({})
-        threshold = settings.get('min_probability_threshold', 0.75) if settings else 0.75
         
         # Analisar o jogo
         analyzer = FootballAnalyzer()
@@ -988,12 +987,14 @@ async def add_manual_game(manual_input: ManualGameInput):
             # Se recomendado, enviar notificação
             notification_sent = False
             if analysis.recommended:
+                settings = await db.bot_settings.find_one({})
                 if settings and settings.get('group_chat_id'):
                     notification_sent = await send_telegram_notification(settings['group_chat_id'], analysis)
             
             return {
                 "status": "success",
                 "message": f"Jogo '{home_team} x {away_team}' analisado com sucesso",
+                "api_verification": api_search_result,  # Resultado da busca na API
                 "game_info": {
                     "home_team": home_team,
                     "away_team": away_team,
@@ -1021,6 +1022,100 @@ async def add_manual_game(manual_input: ManualGameInput):
     except Exception as e:
         logger.error(f"Erro ao adicionar jogo manual: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+async def verify_game_in_api(home_team: str, away_team: str):
+    """Verifica se o jogo existe na API real"""
+    try:
+        # Verificar modo do sistema
+        mode_doc = await db.system_mode.find_one({})
+        system_mode = mode_doc.get('mode', 'real') if mode_doc else 'real'
+        
+        if system_mode == 'fictional':
+            return {
+                "searched": False,
+                "found": False,
+                "reason": "Sistema em modo FICTÍCIO - busca na API desabilitada",
+                "status": "skipped"
+            }
+        
+        # Verificar se temos API key
+        api_key = os.environ.get('FOOTBALL_API_KEY')
+        if not api_key or api_key == "your_api_key_here":
+            return {
+                "searched": False,
+                "found": False,
+                "reason": "API Key não configurada",
+                "status": "error"
+            }
+        
+        # Buscar na API-Football
+        api = LiveFootballAPI()
+        
+        async with httpx.AsyncClient(headers=api.headers, timeout=15.0) as client:
+            # Buscar jogos ao vivo
+            url = f"{api.base_url}/fixtures"
+            params = {'live': 'all'}
+            
+            response = await client.get(url, params=params)
+            
+            if response.status_code != 200:
+                return {
+                    "searched": True,
+                    "found": False,
+                    "reason": f"Erro na API: {response.status_code}",
+                    "status": "api_error"
+                }
+            
+            data = response.json()
+            fixtures = data.get('response', [])
+            
+            # Procurar pelo jogo
+            found = False
+            game_details = None
+            
+            for fixture in fixtures:
+                home_name = fixture['teams']['home']['name']
+                away_name = fixture['teams']['away']['name']
+                
+                # Busca flexível (partial match)
+                if (home_team.lower() in home_name.lower() or home_name.lower() in home_team.lower()) and \
+                   (away_team.lower() in away_name.lower() or away_name.lower() in away_team.lower()):
+                    found = True
+                    game_details = {
+                        "api_home_team": home_name,
+                        "api_away_team": away_name,
+                        "league": fixture['league']['name'],
+                        "status": fixture['fixture']['status']['short'],
+                        "minute": fixture['fixture']['status']['elapsed'],
+                        "score": f"{fixture['goals']['home'] or 0}x{fixture['goals']['away'] or 0}"
+                    }
+                    break
+            
+            if found:
+                return {
+                    "searched": True,
+                    "found": True,
+                    "reason": f"✅ Jogo encontrado na API: {game_details['api_home_team']} vs {game_details['api_away_team']}",
+                    "status": "found",
+                    "game_details": game_details
+                }
+            else:
+                return {
+                    "searched": True,
+                    "found": False,
+                    "reason": f"❌ Jogo '{home_team} vs {away_team}' não encontrado nos {len(fixtures)} jogos ao vivo da API",
+                    "status": "not_found",
+                    "total_games_found": len(fixtures)
+                }
+                
+    except Exception as e:
+        logger.error(f"Erro ao verificar jogo na API: {e}")
+        return {
+            "searched": True,
+            "found": False,
+            "reason": f"Erro na busca: {str(e)}",
+            "status": "search_error"
+        }
 
 @api_router.post("/system-mode")
 async def set_system_mode(mode_data: SystemMode):
