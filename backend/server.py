@@ -213,19 +213,61 @@ class Bet365Scraper:
 
 class FootballAnalyzer:
     def __init__(self):
-        # Padrões baseados em análise de grupos de apostas profissionais
+        # Padrões baseados em análise de grupos de apostas profissionais - EXPANDIDO
         self.league_multipliers = {
-            # Ligas principais - mais previsíveis
-            'Premier League': 1.1,
-            'La Liga': 1.1,
+            # Ligas principais europeias
+            'Premier League': 1.15,
+            'La Liga': 1.10,
             'Bundesliga': 1.05,
-            'Serie A': 1.0,
-            'Ligue 1': 1.0,
-            'Campeonato Brasileiro': 1.2,  # Brasileiro tem mais gols
-            # Ligas menores - menos previsíveis mas ainda analisáveis
-            'Segunda División': 0.9,
-            'Championship': 0.95,
-            'Série B': 0.85,
+            'Serie A': 1.00,
+            'Ligue 1': 1.00,
+            
+            # Ligas secundárias europeias
+            'Championship': 1.20,  # Mais gols na segunda divisão inglesa
+            'Segunda División': 0.95,
+            'Serie B': 0.90,
+            '2. Bundesliga': 1.10,
+            'Primera RFEF': 0.85,
+            '3. Liga': 0.80,
+            
+            # Futebol brasileiro (todas as divisões)
+            'Campeonato Brasileiro': 1.25,  # Brasileiro tem mais gols
+            'Campeonato Brasileiro Série B': 1.15,
+            'Campeonato Brasileiro Sub-20': 1.30,  # Sub-20 tem mais gols
+            
+            # Categorias de base
+            'Premier League 2': 1.25,  # Sub-23 costuma ter mais gols
+            'U23': 1.25,
+            'Sub-20': 1.30,
+            'Sub-23': 1.25,
+            
+            # Ligas sul-americanas
+            'Liga Profesional Argentina': 1.10,
+            'Primera División Chile': 1.05,
+            'Primera División Uruguai': 1.00,
+            'Copa Sul-Americana': 1.15,
+            'Copa Libertadores': 1.20,
+            
+            # Ligas menores europeias
+            'Primeira Liga Portugal': 1.10,
+            'Eredivisie': 1.20,  # Liga holandesa tem muitos gols
+            'Super League Grécia': 1.05,
+            'Super Lig Turquia': 1.10,
+            
+            # Ligas árabes e asiáticas
+            'Saudi Pro League': 1.15,
+            'J-League': 1.10,
+            'K-League': 1.05,
+            
+            # Copas e torneios
+            'UEFA Champions League': 1.10,
+            'UEFA Europa League': 1.05,
+            'Copa do Mundo': 0.90,  # Jogos mais defensivos
+            'Eurocopa': 0.85,
+            
+            # Ligas amadoras e regionais
+            'Liga Regional': 0.75,
+            'Divisão Amadora': 0.70,
         }
         
     async def analyze_match(self, match_data: dict, min_threshold: float = 0.75) -> GameAnalysis:
