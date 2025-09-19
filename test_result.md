@@ -222,3 +222,5 @@ test_plan:
 agent_communication:
     - agent: "main"
       message: "Implemented complete bot system with Telegram integration, bet365 scraping, football analysis algorithm, background monitoring, and dashboard. Frontend is working perfectly (confirmed via screenshot). Backend needs comprehensive testing to verify all integrations and API endpoints work correctly. Key areas to test: Telegram bot token validation, bet365 scraping functionality, database operations, and scheduled monitoring tasks."
+    - agent: "main"
+      message: "Successfully implemented real-time live games counter feature with automatic updates. Added endpoint /api/live-games-count in backend that returns current count of eligible live games being analyzed. Frontend updated with new card showing 'Jogos Elegíveis' and new section 'Jogos Elegíveis Ao Vivo' with auto-refresh every 30 seconds. Features include: timestamp display, manual refresh button, detailed game table, mode indicator (Real/Fictício), and proper error handling. System tested and working correctly - screenshots confirm proper UI implementation and functionality."
