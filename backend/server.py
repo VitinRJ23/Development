@@ -1456,6 +1456,63 @@ async def get_live_today_stats():
         "monitoring_type": "AO VIVO - 0x0, 1ºT, ≤21min"
     }
 
+@api_router.get("/live-games-count")
+async def get_live_games_count():
+    """Retorna a quantidade atual de jogos sendo analisados em tempo real"""
+    try:
+        # Instanciar o analisador de jogos ao vivo
+        api = LiveFootballAPI()
+        analyzer = FootballAnalyzer()
+        
+        # Pegar configuração do sistema para verificar se está em modo real ou fictício
+        settings = await db.bot_settings.find_one({}) or {}
+        system_mode_doc = await db.system_mode.find_one({}) or {}
+        fictional_mode = system_mode_doc.get('mode', 'real') == 'fictional'
+        
+        if fictional_mode:
+            # Modo fictício - usar jogos fictícios
+            live_matches = await api.get_fictional_matches()
+        else:
+            # Modo real - usar API real
+            live_matches = await api.get_live_matches()
+        
+        # Filtrar apenas jogos elegíveis (0x0, 1º tempo, ≤21min)
+        eligible_matches = []
+        for match in live_matches:
+            if analyzer.is_match_eligible(match):
+                eligible_matches.append(match)
+        
+        # Informações adicionais sobre os jogos
+        match_details = []
+        for match in eligible_matches:
+            match_details.append({
+                'home_team': match['home_team'],
+                'away_team': match['away_team'],
+                'league': match['league'],
+                'minute': match['current_minute'],
+                'score': f"{match['current_score_home']}x{match['current_score_away']}"
+            })
+        
+        return {
+            "total_live_games": len(live_matches),
+            "eligible_games_count": len(eligible_matches),
+            "eligible_games": match_details,
+            "mode": "Fictício" if fictional_mode else "Real",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "criteria": "0x0, 1º Tempo, ≤21 minutos"
+        }
+        
+    except Exception as e:
+        logger.error(f"Erro ao obter contagem de jogos ao vivo: {e}")
+        return {
+            "total_live_games": 0,
+            "eligible_games_count": 0,
+            "eligible_games": [],
+            "mode": "Erro",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "error": str(e)
+        }
+
 # Scheduler setup - OTIMIZADO PARA AO VIVO
 @app.on_event("startup")
 async def startup_event():
