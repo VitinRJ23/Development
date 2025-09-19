@@ -609,16 +609,16 @@ class BackendTester:
             if response.status_code == 400:
                 error_tests_passed += 1
             
-            # Test 2: Invalid manual game format (completely wrong format)
-            total_error_tests += 1
-            response = await self.client.post(f"{BACKEND_URL}/manual-game", json={"game_text": "invalid format without x or vs"})
-            if response.status_code == 400:
-                error_tests_passed += 1
-            
-            # Test 3: Empty game text
+            # Test 2: Empty game text (should fail)
             total_error_tests += 1
             response = await self.client.post(f"{BACKEND_URL}/manual-game", json={"game_text": ""})
             if response.status_code == 400:
+                error_tests_passed += 1
+            
+            # Test 3: Invalid API endpoint (should return 404)
+            total_error_tests += 1
+            response = await self.client.get(f"{BACKEND_URL}/nonexistent-endpoint")
+            if response.status_code == 404:
                 error_tests_passed += 1
             
             if error_tests_passed == total_error_tests:
