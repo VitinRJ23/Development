@@ -655,6 +655,86 @@ const BotDashboard = () => {
           </div>
         </div>
 
+        {/* Live Games Section */}
+        <div className="bg-white rounded-lg shadow-lg p-6 mb-8">
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-2xl font-bold text-gray-800 flex items-center">
+              <span className="mr-2">🔴</span>
+              Jogos Elegíveis Ao Vivo ({liveGamesCount.mode})
+            </h2>
+            <div className="flex items-center space-x-4">
+              <div className="text-sm text-gray-500">
+                Atualizado: {liveGamesCount.timestamp ? 
+                  new Date(liveGamesCount.timestamp).toLocaleTimeString('pt-BR') : 
+                  'Carregando...'
+                }
+              </div>
+              <button
+                onClick={loadLiveGamesCount}
+                className="bg-blue-500 text-white px-3 py-1 rounded-lg hover:bg-blue-600 text-sm"
+              >
+                🔄 Atualizar
+              </button>
+            </div>
+          </div>
+          
+          {liveGamesCount.eligible_games.length === 0 ? (
+            <div className="text-center py-8 text-gray-500">
+              <span className="text-4xl mb-4 block">⚽</span>
+              <p>Nenhum jogo elegível encontrado no momento.</p>
+              <p className="text-sm mt-2">
+                Critérios: {liveGamesCount.criteria || '0x0, 1º Tempo, ≤21 minutos'}
+              </p>
+              <p className="text-xs mt-1 text-gray-400">
+                Total de jogos ao vivo: {liveGamesCount.total_live_games}
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="min-w-full">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jogo</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Liga</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Placar</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tempo</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {liveGamesCount.eligible_games.map((game, index) => (
+                    <tr key={index} className="hover:bg-gray-50">
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="font-medium text-gray-900">
+                          {game.home_team} vs {game.away_team}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        {game.league}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
+                          {game.score}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
+                          {game.minute}min (1ºT)
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-orange-100 text-orange-800">
+                          🔴 Ao Vivo
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
         {/* Recommended Analyses */}
         <div className="bg-white rounded-lg shadow-lg p-6 mb-8">
           <div className="flex justify-between items-center mb-6">
