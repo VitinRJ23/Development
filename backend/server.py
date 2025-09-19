@@ -396,13 +396,31 @@ class FootballAnalyzer:
         seed_value = hash(f"{home_team}_{away_team}")
         random.seed(seed_value)
         
-        return {
-            'first_half_goals_avg': random.uniform(0.7, 1.8),
-            'matches_played': random.randint(3, 10),
-            'home_wins': random.randint(1, 5),
-            'draws': random.randint(0, 3),
-            'away_wins': random.randint(1, 4)
-        }
+        # Clássicos terão mais gols no primeiro tempo
+        classic_matches = [
+            ('Flamengo', 'Palmeiras'), ('São Paulo', 'Santos'), 
+            ('Internacional', 'Grêmio'), ('Corinthians', 'Palmeiras'),
+            ('Atlético-MG', 'Botafogo')
+        ]
+        
+        is_classic = (home_team, away_team) in classic_matches or (away_team, home_team) in classic_matches
+        
+        if is_classic:
+            return {
+                'first_half_goals_avg': random.uniform(1.5, 2.2),
+                'matches_played': random.randint(8, 15),
+                'home_wins': random.randint(3, 7),
+                'draws': random.randint(1, 4),
+                'away_wins': random.randint(2, 6)
+            }
+        else:
+            return {
+                'first_half_goals_avg': random.uniform(0.7, 1.8),
+                'matches_played': random.randint(3, 10),
+                'home_wins': random.randint(1, 5),
+                'draws': random.randint(0, 3),
+                'away_wins': random.randint(1, 4)
+            }
 
 # Telegram Functions
 async def send_telegram_notification(chat_id: str, analysis: GameAnalysis):
