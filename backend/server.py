@@ -284,69 +284,128 @@ class MultiAPIFootballManager:
         matches = []
         
         try:
-            async with httpx.AsyncClient(timeout=15.0) as client:
-                # Buscar jogos ao vivo do SportMonks
-                response = await client.get(
-                    f"{self.sportmonks_url}/football/livescores",
-                    params={'api_token': self.sportmonks_token}
-                )
-                
-                if response.status_code == 200:
-                    data = response.json()
-                    
-                    for game in data.get('data', []):
-                        # Verificar se está em andamento
-                        if game.get('state', {}).get('state') != 'inplay':
-                            continue
+            # Testar diferentes endpoints do SportMonks
+            endpoints_to_try = [
+                f"{self.sportmonks_url}/football/livescores/inplay",
+                f"{self.sportmonks_url}/football/livescores",
+                "https://soccer.sportmonks.com/api/v2.0/livescores"
+            ]
+            
+            for endpoint in endpoints_to_try:
+                try:
+                    async with httpx.AsyncClient(timeout=15.0) as client:
+                        # Testar com query parameter
+                        response = await client.get(endpoint, params={'api_token': self.sportmonks_token})
                         
-                        # Extrair informações dos times
-                        participants = game.get('participants', [])
-                        if len(participants) < 2:
+                        if response.status_code == 200:
+                            data = response.json()
+                            logger.info(f"✅ SportMonks funcionando com endpoint: {endpoint}")
+                            
+                            # Processar dados baseado na estrutura da resposta
+                            games_data = data.get('data', [])
+                            if not games_data and 'livescores' in data:
+                                games_data = data['livescores']
+                            
+                            for game in games_data:
+                                # Adaptar baseado na estrutura da resposta
+                                if self._is_game_inplay(game):
+                                    match = self._extract_sportmonks_match(game)
+                                    if match:
+                                        matches.append(match)
+                            
+                            break  # Se funcionou, sair do loop
+                            
+                        elif response.status_code == 401:
+                            logger.warning(f"🔑 SportMonks endpoint {endpoint}: Token inválido")
+                            continue
+                        else:
+                            logger.warning(f"SportMonks endpoint {endpoint} erro {response.status_code}")
                             continue
                             
-                        home_team = participants[0].get('name', '')
-                        away_team = participants[1].get('name', '')
-                        
-                        # Extrair placar
-                        scores = game.get('scores', [])
-                        home_score = 0
-                        away_score = 0
-                        
-                        for score in scores:
-                            if score.get('description') == 'CURRENT':
-                                home_score = score.get('score', {}).get('participant_1', 0) or 0
-                                away_score = score.get('score', {}).get('participant_2', 0) or 0
-                                break
-                        
-                        match = {
-                            'home_team': home_team,
-                            'away_team': away_team,
-                            'league': game.get('league', {}).get('name', ''),
-                            'current_score_home': home_score,
-                            'current_score_away': away_score,
-                            'current_minute': game.get('state', {}).get('minute', 0) or 0,
-                            'half': '1st' if game.get('state', {}).get('minute', 0) <= 45 else '2nd',
-                            'is_eligible': True,
-                            'fixture_id': f"sm_{game.get('id', 0)}",
-                            'live_data_source': 'sportmonks',
-                            'country': game.get('league', {}).get('country', {}).get('name', ''),
-                            'season': '2024/25',
-                            'round': 'Ao Vivo'
-                        }
-                        
-                        matches.append(match)
-                        
-                elif response.status_code == 401:
-                    logger.error("🔑 SportMonks: Token inválido")
-                elif response.status_code == 422:
-                    logger.error("🔑 SportMonks: Parâmetros inválidos")
-                else:
-                    logger.error(f"SportMonks erro {response.status_code}: {response.text}")
+                except Exception as e:
+                    logger.warning(f"Erro ao testar endpoint {endpoint}: {e}")
+                    continue
+            
+            if not matches:
+                logger.error("🔑 SportMonks: Nenhum endpoint funcionou - token pode estar inválido ou expirado")
                     
         except Exception as e:
-            logger.error(f"Erro ao buscar SportMonks: {e}")
+            logger.error(f"Erro geral ao buscar SportMonks: {e}")
         
         return matches
+    
+    def _is_game_inplay(self, game):
+        """Verifica se o jogo está em andamento baseado em diferentes estruturas de API"""
+        # Para API v3
+        if 'state' in game:
+            return game.get('state', {}).get('state') == 'inplay'
+        
+        # Para API v2
+        if 'status' in game:
+            return game.get('status') in ['LIVE', 'HT']  # Primeiro tempo ou intervalo
+        
+        # Para estruturas alternativas
+        if 'time' in game:
+            return game.get('time', {}).get('status') in ['LIVE', 'IN_PLAY']
+        
+        return False
+    
+    def _extract_sportmonks_match(self, game):
+        """Extrai dados do jogo SportMonks baseado na estrutura da resposta"""
+        try:
+            # Estrutura API v3 nova
+            if 'participants' in game:
+                participants = game.get('participants', [])
+                if len(participants) < 2:
+                    return None
+                    
+                home_team = participants[0].get('name', '')
+                away_team = participants[1].get('name', '')
+                
+                # Extrair placar
+                scores = game.get('scores', [])
+                home_score = 0
+                away_score = 0
+                
+                for score in scores:
+                    if score.get('description') == 'CURRENT':
+                        home_score = score.get('score', {}).get('participant_1', 0) or 0
+                        away_score = score.get('score', {}).get('participant_2', 0) or 0
+                        break
+                
+                minute = game.get('state', {}).get('minute', 0) or 0
+                league = game.get('league', {}).get('name', '')
+                country = game.get('league', {}).get('country', {}).get('name', '')
+            
+            # Estrutura API v2 ou alternativa
+            else:
+                home_team = game.get('localTeam', {}).get('name', '') or game.get('home_team', {}).get('name', '')
+                away_team = game.get('visitorTeam', {}).get('name', '') or game.get('away_team', {}).get('name', '')
+                home_score = game.get('scores', {}).get('localteam_score', 0) or 0
+                away_score = game.get('scores', {}).get('visitorteam_score', 0) or 0
+                minute = game.get('time', {}).get('minute', 0) or 0
+                league = game.get('league', {}).get('name', '') or game.get('competition', {}).get('name', '')
+                country = game.get('league', {}).get('country', {}).get('name', '') or 'Internacional'
+            
+            return {
+                'home_team': home_team,
+                'away_team': away_team,
+                'league': league,
+                'current_score_home': home_score,
+                'current_score_away': away_score,
+                'current_minute': minute,
+                'half': '1st' if minute <= 45 else '2nd',
+                'is_eligible': True,
+                'fixture_id': f"sm_{game.get('id', 0)}",
+                'live_data_source': 'sportmonks',
+                'country': country,
+                'season': '2024/25',
+                'round': 'Ao Vivo'
+            }
+            
+        except Exception as e:
+            logger.error(f"Erro ao extrair dados SportMonks: {e}")
+            return None
     
     async def get_matches_from_football_data(self):
         """Busca jogos do Football-Data.org"""
