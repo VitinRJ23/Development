@@ -557,7 +557,58 @@ const BotDashboard = () => {
           </div>
         </div>
 
-        {/* Recommended Analyses */}
+        {/* Stats Cards */}
+        <div className="grid md:grid-cols-4 gap-6 mb-8">
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center">
+              <div className="p-2 bg-blue-100 rounded-lg">
+                <span className="text-2xl">📊</span>
+              </div>
+              <div className="ml-4">
+                <p className="text-sm font-medium text-gray-600">Total Análises</p>
+                <p className="text-2xl font-bold text-gray-900">{analyses.length}</p>
+              </div>
+            </div>
+          </div>
+          
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center">
+              <div className="p-2 bg-green-100 rounded-lg">
+                <span className="text-2xl">✅</span>
+              </div>
+              <div className="ml-4">
+                <p className="text-sm font-medium text-gray-600">Recomendadas</p>
+                <p className="text-2xl font-bold text-green-600">{recommendedAnalyses.length}</p>
+              </div>
+            </div>
+          </div>
+          
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center">
+              <div className="p-2 bg-purple-100 rounded-lg">
+                <span className="text-2xl">💬</span>
+              </div>
+              <div className="ml-4">
+                <p className="text-sm font-medium text-gray-600">Notificações</p>
+                <p className="text-2xl font-bold text-purple-600">{telegramMessages.length}</p>
+              </div>
+            </div>
+          </div>
+          
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center">
+              <div className="p-2 bg-yellow-100 rounded-lg">
+                <span className="text-2xl">{botConfigured ? '🟢' : '🔴'}</span>
+              </div>
+              <div className="ml-4">
+                <p className="text-sm font-medium text-gray-600">Status</p>
+                <p className="text-sm font-bold text-gray-900">
+                  {botConfigured ? 'Ativo' : 'Configurar'}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
         <div className="bg-white rounded-lg shadow-lg p-6 mb-8">
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-2xl font-bold text-gray-800 flex items-center">
