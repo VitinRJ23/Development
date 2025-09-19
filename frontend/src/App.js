@@ -200,6 +200,36 @@ const BotDashboard = () => {
             
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
+                Odd Mínima
+              </label>
+              <input
+                type="number"
+                min="1.1"
+                max="3.0"
+                step="0.1"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                value={settings.min_odd_threshold}
+                onChange={(e) => setSettings({...settings, min_odd_threshold: parseFloat(e.target.value)})}
+              />
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Odd Recomendada
+              </label>
+              <input
+                type="number"
+                min="1.2"
+                max="3.5"
+                step="0.1"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                value={settings.recommended_odd_threshold}
+                onChange={(e) => setSettings({...settings, recommended_odd_threshold: parseFloat(e.target.value)})}
+              />
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
                 Intervalo de Verificação (minutos)
               </label>
               <select
