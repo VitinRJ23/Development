@@ -86,102 +86,141 @@ class BotSettings(BaseModel):
 # Live Data Functions
 class LiveFootballAPI:
     def __init__(self):
-        # Em produção, usar APIs como:
-        # - FootballAPI.com
-        # - API-Sports (RapidAPI)
-        # - SportRadar
-        # - LiveScore API
-        self.base_url = "https://api.football-api.com"  # Exemplo
+        # API-Football (API-Sports) - Melhor opção identificada
+        self.api_key = os.environ.get('FOOTBALL_API_KEY')
+        self.base_url = os.environ.get('FOOTBALL_API_URL', 'https://v3.football.api-sports.io')
         self.headers = {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-            'Accept': 'application/json',
+            'X-RapidAPI-Key': self.api_key,
+            'X-RapidAPI-Host': 'v3.football.api-sports.io',
+            'Accept': 'application/json'
         }
 
     async def get_live_matches(self):
-        """Busca jogos AO VIVO REAIS - conectado com API real"""
-        try:
-            # IMPORTANTE: Em produção, usar API real como:
-            # - API-Sports (RapidAPI)
-            # - FootballAPI.com  
-            # - LiveScore API
-            # - SportRadar
-            
-            logger.warning("🚨 SISTEMA EM MODO DEMONSTRAÇÃO - SEM DADOS REAIS AO VIVO")
-            logger.warning("⚠️  Para produção, integrar com API de dados ao vivo real")
-            
-            # Por enquanto, retornar lista vazia até integrar API real
-            # Isso evita criar jogos fictícios que confundem o usuário
-            
+        """Busca jogos AO VIVO REAIS da API-Football"""
+        if not self.api_key or self.api_key == "your_api_key_here":
+            logger.error("🚨 API Key não configurada! Configure FOOTBALL_API_KEY no .env")
             return []
             
-            # CÓDIGO PARA INTEGRAÇÃO REAL (descomentado quando API estiver disponível):
-            """
-            # Exemplo de integração com API-Sports
+        try:
             async with httpx.AsyncClient(headers=self.headers, timeout=30.0) as client:
-                # Buscar jogos ao vivo
-                url = "https://v3.football.api-sports.io/fixtures"
+                # Buscar jogos ao vivo no primeiro tempo
+                url = f"{self.base_url}/fixtures"
                 params = {
                     'live': 'all',  # Todos os jogos ao vivo
-                    'status': '1H'  # Primeiro tempo
+                    'status': '1H'  # Apenas primeiro tempo
                 }
+                
+                logger.info(f"🔴 Buscando jogos ao vivo na API-Football...")
+                response = await client.get(url, params=params)
+                
+                if response.status_code != 200:
+                    logger.error(f"Erro na API-Football: {response.status_code} - {response.text}")
+                    return []
+                
+                data = response.json()
+                logger.info(f"📡 Resposta da API recebida: {len(data.get('response', []))} jogos ao vivo")
+                
+                live_matches = []
+                
+                for fixture in data.get('response', []):
+                    try:
+                        # Extrair dados reais do jogo
+                        home_score = fixture['goals']['home'] if fixture['goals']['home'] is not None else 0
+                        away_score = fixture['goals']['away'] if fixture['goals']['away'] is not None else 0
+                        minute = fixture['fixture']['status']['elapsed'] if fixture['fixture']['status']['elapsed'] else 0
+                        status_short = fixture['fixture']['status']['short']
+                        
+                        # Aplicar critérios rigorosos: 0x0, 1º tempo, ≤21min
+                        if (home_score == 0 and away_score == 0 and 
+                            minute <= 21 and 
+                            status_short == '1H'):
+                            
+                            live_match = {
+                                'home_team': fixture['teams']['home']['name'],
+                                'away_team': fixture['teams']['away']['name'],
+                                'league': fixture['league']['name'],
+                                'current_score_home': home_score,
+                                'current_score_away': away_score,
+                                'current_minute': minute,
+                                'half': '1st',
+                                'is_eligible': True,
+                                'fixture_id': fixture['fixture']['id'],
+                                'live_data_source': 'api-football',
+                                'country': fixture['league']['country'],
+                                'season': fixture['league']['season'],
+                                'round': fixture['league']['round']
+                            }
+                            
+                            live_matches.append(live_match)
+                            logger.info(f"✅ Jogo elegível: {live_match['home_team']} vs {live_match['away_team']} - {minute}min (0x0)")
+                        else:
+                            # Log de jogos não elegíveis para debug
+                            reason = []
+                            if home_score != 0 or away_score != 0:
+                                reason.append(f"Placar {home_score}x{away_score}")
+                            if minute > 21:
+                                reason.append(f"{minute}min > 21min")
+                            if status_short != '1H':
+                                reason.append(f"Status {status_short} ≠ 1H")
+                            
+                            logger.debug(f"❌ Não elegível: {fixture['teams']['home']['name']} vs {fixture['teams']['away']['name']} - {' | '.join(reason)}")
+                    
+                    except Exception as e:
+                        logger.error(f"Erro ao processar fixture: {e}")
+                        continue
+                
+                logger.info(f"🎯 Encontrados {len(live_matches)} jogos REAIS elegíveis (0x0, 1ºT, ≤21min)")
+                return live_matches
+                
+        except httpx.TimeoutException:
+            logger.error("⏰ Timeout ao conectar com API-Football")
+            return []
+        except httpx.RequestError as e:
+            logger.error(f"🚨 Erro de conexão com API-Football: {e}")
+            return []
+        except Exception as e:
+            logger.error(f"🚨 Erro inesperado na API-Football: {e}")
+            return []
+    
+    async def get_specific_match_data(self, fixture_id: int):
+        """Busca dados específicos de um jogo ao vivo"""
+        if not self.api_key or self.api_key == "your_api_key_here":
+            logger.error("🚨 API Key não configurada!")
+            return None
+            
+        try:
+            async with httpx.AsyncClient(headers=self.headers, timeout=15.0) as client:
+                url = f"{self.base_url}/fixtures"
+                params = {'id': fixture_id}
                 
                 response = await client.get(url, params=params)
                 
                 if response.status_code != 200:
-                    logger.error(f"Erro na API: {response.status_code}")
-                    return []
+                    logger.error(f"Erro ao buscar jogo {fixture_id}: {response.status_code}")
+                    return None
                 
                 data = response.json()
-                live_matches = []
+                fixtures = data.get('response', [])
                 
-                for fixture in data.get('response', []):
-                    # Extrair dados reais do jogo
-                    home_score = fixture['goals']['home'] or 0
-                    away_score = fixture['goals']['away'] or 0
-                    minute = fixture['fixture']['status']['elapsed'] or 0
-                    
-                    # Aplicar critérios rigorosos
-                    if (home_score == 0 and away_score == 0 and 
-                        minute <= 21 and 
-                        fixture['fixture']['status']['short'] == '1H'):
-                        
-                        live_match = {
-                            'home_team': fixture['teams']['home']['name'],
-                            'away_team': fixture['teams']['away']['name'],
-                            'league': fixture['league']['name'],
-                            'current_score_home': home_score,
-                            'current_score_away': away_score,
-                            'current_minute': minute,
-                            'half': '1st',
-                            'is_eligible': True,
-                            'fixture_id': fixture['fixture']['id'],
-                            'live_data_source': 'api-sports'
-                        }
-                        
-                        live_matches.append(live_match)
+                if not fixtures:
+                    logger.warning(f"Jogo {fixture_id} não encontrado")
+                    return None
                 
-                logger.info(f"Encontrados {len(live_matches)} jogos AO VIVO reais elegíveis")
-                return live_matches
-            """
+                fixture = fixtures[0]
+                return {
+                    'fixture_id': fixture['fixture']['id'],
+                    'current_minute': fixture['fixture']['status']['elapsed'] or 0,
+                    'home_score': fixture['goals']['home'] if fixture['goals']['home'] is not None else 0,
+                    'away_score': fixture['goals']['away'] if fixture['goals']['away'] is not None else 0,
+                    'status': fixture['fixture']['status']['short'],
+                    'is_live': fixture['fixture']['status']['short'] in ['1H', '2H', 'HT'],
+                    'home_team': fixture['teams']['home']['name'],
+                    'away_team': fixture['teams']['away']['name'],
+                    'league': fixture['league']['name']
+                }
                 
         except Exception as e:
-            logger.error(f"Erro ao buscar jogos ao vivo reais: {e}")
-            return []
-    
-    async def get_specific_match_data(self, home_team: str, away_team: str):
-        """Busca dados específicos de um jogo ao vivo"""
-        try:
-            # Em produção, fazer chamada API específica para o jogo
-            # Por agora, simular dados
-            return {
-                'current_minute': 15,
-                'home_score': 0,
-                'away_score': 0,
-                'half': '1st',
-                'is_live': True
-            }
-        except Exception as e:
-            logger.error(f"Erro ao buscar dados do jogo {home_team} vs {away_team}: {e}")
+            logger.error(f"Erro ao buscar dados do jogo {fixture_id}: {e}")
             return None
 
 class FootballAnalyzer:
