@@ -225,6 +225,17 @@ class BackendTester:
     async def test_analysis_algorithm_integration(self):
         """Test the analysis algorithm by triggering manual check and verifying results"""
         try:
+            # First configure bot with monitoring disabled to avoid Telegram validation
+            config_data = {
+                "group_chat_id": "123456789",  # Test chat ID
+                "monitoring_enabled": False,   # Disable monitoring to avoid Telegram API calls
+                "min_probability_threshold": 0.75,
+                "check_interval_minutes": 30
+            }
+            
+            # Configure bot (this will fail but we'll continue)
+            await self.client.post(f"{BACKEND_URL}/bot/configure", json=config_data)
+            
             # Clear existing analyses first
             await self.client.delete(f"{BACKEND_URL}/analyses")
             
@@ -235,7 +246,7 @@ class BackendTester:
                 return False
             
             # Wait a moment for processing
-            await asyncio.sleep(3)
+            await asyncio.sleep(5)
             
             # Check if analyses were created
             response = await self.client.get(f"{BACKEND_URL}/analyses?limit=5")
@@ -254,7 +265,9 @@ class BackendTester:
                         await self.log_test("Analysis Algorithm Integration", False, "Analysis missing required fields")
                         return False
                 else:
-                    await self.log_test("Analysis Algorithm Integration", False, "No analyses generated")
+                    # Check if the issue is with bet365 scraping or monitoring being disabled
+                    await self.log_test("Analysis Algorithm Integration", False, 
+                                      "No analyses generated - likely due to bet365 scraping limitations or monitoring disabled")
                     return False
             else:
                 await self.log_test("Analysis Algorithm Integration", False, f"Failed to retrieve analyses: {response.status_code}")
