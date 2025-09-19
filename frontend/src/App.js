@@ -678,6 +678,20 @@ const BotDashboard = () => {
             </div>
           </div>
           
+          {/* API Sources Info */}
+          {liveGamesCount.api_sources && Object.keys(liveGamesCount.api_sources).length > 0 && (
+            <div className="mb-4 p-3 bg-gray-50 rounded-lg">
+              <h3 className="text-sm font-medium text-gray-700 mb-2">📊 Fontes de Dados:</h3>
+              <div className="flex flex-wrap gap-2">
+                {Object.entries(liveGamesCount.api_sources).map(([source, count]) => (
+                  <span key={source} className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                    {source}: {count} jogos
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+          
           {liveGamesCount.eligible_games.length === 0 ? (
             <div className="text-center py-8 text-gray-500">
               <span className="text-4xl mb-4 block">⚽</span>
@@ -698,6 +712,7 @@ const BotDashboard = () => {
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Liga</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Placar</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tempo</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fonte</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                   </tr>
                 </thead>
@@ -720,6 +735,11 @@ const BotDashboard = () => {
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
                           {game.minute}min (1ºT)
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-purple-100 text-purple-800">
+                          {game.source || 'N/A'}
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
