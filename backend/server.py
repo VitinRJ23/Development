@@ -663,7 +663,98 @@ async def validate_specific_match(match_data: dict):
         logger.error(f"Erro ao validar jogo: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
-@api_router.get("/stats/live-today")
+@api_router.post("/test-real-match")
+async def test_real_match_data(real_match: dict):
+    """Testar com dados reais de um jogo ao vivo"""
+    try:
+        # Validar dados obrigatórios
+        required_fields = ['home_team', 'away_team', 'league', 'current_score_home', 
+                          'current_score_away', 'current_minute', 'half']
+        
+        for field in required_fields:
+            if field not in real_match:
+                raise HTTPException(status_code=400, detail=f"Campo obrigatório ausente: {field}")
+        
+        # Adicionar timestamp real
+        real_match['timestamp'] = datetime.now(timezone.utc).isoformat()
+        real_match['live_data_source'] = 'user_input'
+        
+        # Validar elegibilidade
+        analyzer = FootballAnalyzer()
+        is_eligible = analyzer.is_match_eligible(real_match)
+        
+        result = {
+            "match_info": real_match,
+            "validation": {
+                "is_eligible": is_eligible,
+                "criteria_check": {
+                    "score_0x0": real_match['current_score_home'] == 0 and real_match['current_score_away'] == 0,
+                    "first_half": real_match['half'] == '1st',
+                    "within_21_minutes": real_match['current_minute'] <= 21
+                }
+            }
+        }
+        
+        # Se elegível, fazer análise completa
+        if is_eligible:
+            analysis = await analyzer.analyze_live_match(real_match)
+            if analysis:
+                # Salvar análise
+                await db.live_game_analyses.insert_one(analysis.dict())
+                
+                result["analysis"] = {
+                    "probability": f"{analysis.probability_score:.1%}",
+                    "recommended_odd": analysis.recommended_odd,
+                    "recommended": analysis.recommended,
+                    "analysis_id": analysis.id
+                }
+                
+                # Se recomendado, enviar notificação
+                if analysis.recommended:
+                    settings = await db.bot_settings.find_one({})
+                    if settings and settings.get('group_chat_id'):
+                        success = await send_telegram_notification(settings['group_chat_id'], analysis)
+                        result["notification_sent"] = success
+        
+        return result
+        
+    except Exception as e:
+        logger.error(f"Erro ao testar jogo real: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/system-status")
+async def get_system_status():
+    """Status do sistema e modo de operação"""
+    try:
+        settings = await db.bot_settings.find_one({})
+        
+        # Verificar últimas análises
+        recent_analyses = await db.live_game_analyses.count_documents({
+            'created_at': {'$gte': datetime.now(timezone.utc) - timedelta(hours=1)}
+        })
+        
+        return {
+            "system_mode": "DEMONSTRAÇÃO - Aguardando integração com API real",
+            "live_data_source": "Nenhuma (simulação desabilitada)",
+            "bot_configured": bool(settings and settings.get('group_chat_id')),
+            "monitoring_enabled": settings.get('monitoring_enabled', False) if settings else False,
+            "recent_analyses_last_hour": recent_analyses,
+            "required_for_production": [
+                "Integração com API de dados ao vivo (API-Sports, FootballAPI, etc.)",
+                "Chave da API configurada",
+                "Testes com dados reais"
+            ],
+            "current_capabilities": [
+                "Validação de critérios (0x0, 1ºT, ≤21min)",
+                "Algoritmo de análise",
+                "Envio de notificações Telegram",
+                "Teste com dados manuais via /test-real-match"
+            ]
+        }
+        
+    except Exception as e:
+        logger.error(f"Erro ao obter status: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 async def get_live_today_stats():
     """Estatísticas AO VIVO do dia atual"""
     today = date.today()
