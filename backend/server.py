@@ -326,15 +326,22 @@ class FootballAnalyzer:
         return max(min(probability, 0.88), 0.25)  # Entre 25% e 88%
     
     def calculate_odd_from_probability(self, probability):
-        """Calcula a odd recomendada baseada na probabilidade"""
-        if probability <= 0:
-            return 5.0
+        """Calcula a odd recomendada baseada na probabilidade - versão realista"""
+        if probability <= 0.15:
+            return 4.5
         
         # Odd justa = 1 / probabilidade
         fair_odd = 1 / probability
         
-        # Adicionar margem de segurança (bookmaker margin)
-        recommended_odd = fair_odd * 0.95  # 5% de margem
+        # Adicionar margem de segurança realista para casa de apostas
+        # Odds entre 1.4 e 2.5 são mais comuns para este mercado
+        recommended_odd = fair_odd * 0.92  # 8% de margem da casa
+        
+        # Aplicar limites realistas para o mercado "Mais de 0.5 Gols 1º Tempo"
+        if recommended_odd < 1.20:
+            recommended_odd = 1.20 + (recommended_odd * 0.1)  # Boost mínimo
+        elif recommended_odd > 3.50:
+            recommended_odd = 3.50 - (recommended_odd * 0.05)  # Cap máximo
         
         return round(recommended_odd, 2)
     
