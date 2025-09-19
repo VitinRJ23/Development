@@ -862,8 +862,8 @@ Links:
 
 # Background Tasks - REFORMULADO PARA AO VIVO
 async def monitor_live_matches():
-    """Monitora jogos AO VIVO que atendem aos critérios"""
-    logger.info("🔴 Iniciando monitoramento AO VIVO...")
+    """Monitora jogos AO VIVO que atendem aos critérios - VERSÃO MULTI-API"""
+    logger.info("🔴 Iniciando monitoramento AO VIVO com MULTI-API...")
     
     try:
         # Obter configurações do bot
@@ -880,12 +880,22 @@ async def monitor_live_matches():
         threshold = settings.get('min_probability_threshold', 0.75)
         max_minute = settings.get('max_minute_threshold', 21)
         
-        # Buscar jogos AO VIVO elegíveis
-        api = LiveFootballAPI()
-        live_matches = await api.get_live_matches()
+        # Buscar jogos AO VIVO de TODAS as APIs
+        multi_api = MultiAPIFootballManager()
+        
+        # Verificar modo do sistema
+        system_mode_doc = await db.system_mode.find_one({}) or {}
+        fictional_mode = system_mode_doc.get('mode', 'real') == 'fictional'
+        
+        if fictional_mode:
+            live_matches = await multi_api.api_football.get_fictional_matches()
+            logger.info("🎭 Usando modo fictício")
+        else:
+            live_matches = await multi_api.get_live_matches_from_all_sources()
+            logger.info(f"🌐 Coletados {len(live_matches)} jogos de múltiplas APIs")
         
         if not live_matches:
-            logger.info("Nenhum jogo AO VIVO elegível encontrado")
+            logger.info("Nenhum jogo AO VIVO elegível encontrado em nenhuma API")
             return
         
         # Analisar cada jogo ao vivo
