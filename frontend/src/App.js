@@ -22,6 +22,7 @@ const BotDashboard = () => {
   const [systemMode, setSystemMode] = useState('real');
   const [manualGame, setManualGame] = useState('');
   const [manualLeague, setManualLeague] = useState('Liga Manual');
+  const [lastAnalysisResult, setLastAnalysisResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState('');
   const [botConfigured, setBotConfigured] = useState(false);
