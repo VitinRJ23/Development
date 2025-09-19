@@ -339,21 +339,314 @@ class BackendTester:
             await self.log_test("Telegram Bot Token Validation", False, f"Error: {str(e)}")
             return False
 
-    async def test_clear_analyses(self):
-        """Test clearing analyses (cleanup)"""
+    async def test_live_games_count_endpoint(self):
+        """Test the new /api/live-games-count endpoint - PRIMARY FOCUS"""
         try:
-            response = await self.client.delete(f"{BACKEND_URL}/analyses")
+            response = await self.client.get(f"{BACKEND_URL}/live-games-count")
             
             if response.status_code == 200:
                 data = response.json()
-                await self.log_test("Clear Analyses", True, f"Cleanup successful: {data.get('message', '')}")
+                
+                # Validate response structure
+                required_fields = ['total_live_games', 'eligible_games_count', 'eligible_games', 'mode', 'timestamp', 'criteria']
+                missing_fields = [field for field in required_fields if field not in data]
+                
+                if missing_fields:
+                    await self.log_test("Live Games Count Endpoint", False, f"Missing required fields: {missing_fields}")
+                    return False
+                
+                # Validate data types and values
+                if not isinstance(data['total_live_games'], int) or data['total_live_games'] < 0:
+                    await self.log_test("Live Games Count Endpoint", False, "total_live_games must be non-negative integer")
+                    return False
+                
+                if not isinstance(data['eligible_games_count'], int) or data['eligible_games_count'] < 0:
+                    await self.log_test("Live Games Count Endpoint", False, "eligible_games_count must be non-negative integer")
+                    return False
+                
+                if not isinstance(data['eligible_games'], list):
+                    await self.log_test("Live Games Count Endpoint", False, "eligible_games must be a list")
+                    return False
+                
+                if data['mode'] not in ['Real', 'Fictício', 'Erro']:
+                    await self.log_test("Live Games Count Endpoint", False, f"Invalid mode: {data['mode']}")
+                    return False
+                
+                # Validate eligible games structure
+                for game in data['eligible_games']:
+                    game_fields = ['home_team', 'away_team', 'league', 'minute', 'score']
+                    if not all(field in game for field in game_fields):
+                        await self.log_test("Live Games Count Endpoint", False, f"Game missing required fields: {game}")
+                        return False
+                
+                await self.log_test("Live Games Count Endpoint", True, 
+                                  f"Mode: {data['mode']}, Total: {data['total_live_games']}, Eligible: {data['eligible_games_count']}")
                 return True
             else:
-                await self.log_test("Clear Analyses", False, f"Status: {response.status_code}")
+                await self.log_test("Live Games Count Endpoint", False, f"Status: {response.status_code}, Response: {response.text}")
                 return False
                 
         except Exception as e:
-            await self.log_test("Clear Analyses", False, f"Error: {str(e)}")
+            await self.log_test("Live Games Count Endpoint", False, f"Error: {str(e)}")
+            return False
+
+    async def test_system_mode_switching(self):
+        """Test system mode switching between real and fictional"""
+        try:
+            # Test getting current mode
+            response = await self.client.get(f"{BACKEND_URL}/system-mode")
+            if response.status_code != 200:
+                await self.log_test("System Mode Switching", False, f"Failed to get current mode: {response.status_code}")
+                return False
+            
+            current_mode_data = response.json()
+            current_mode = current_mode_data.get('mode', 'real')
+            
+            # Test switching to fictional mode
+            fictional_mode_data = {"mode": "fictional"}
+            response = await self.client.post(f"{BACKEND_URL}/system-mode", json=fictional_mode_data)
+            if response.status_code != 200:
+                await self.log_test("System Mode Switching", False, f"Failed to set fictional mode: {response.status_code}")
+                return False
+            
+            # Verify mode was changed
+            response = await self.client.get(f"{BACKEND_URL}/system-mode")
+            if response.status_code == 200:
+                data = response.json()
+                if data.get('mode') == 'fictional':
+                    # Test switching back to real mode
+                    real_mode_data = {"mode": "real"}
+                    response = await self.client.post(f"{BACKEND_URL}/system-mode", json=real_mode_data)
+                    if response.status_code == 200:
+                        await self.log_test("System Mode Switching", True, "Successfully switched between real and fictional modes")
+                        return True
+                    else:
+                        await self.log_test("System Mode Switching", False, f"Failed to switch back to real mode: {response.status_code}")
+                        return False
+                else:
+                    await self.log_test("System Mode Switching", False, "Mode was not changed to fictional")
+                    return False
+            else:
+                await self.log_test("System Mode Switching", False, "Failed to verify mode change")
+                return False
+                
+        except Exception as e:
+            await self.log_test("System Mode Switching", False, f"Error: {str(e)}")
+            return False
+
+    async def test_live_analyses_endpoints(self):
+        """Test live analyses related endpoints"""
+        try:
+            # Test get live analyses
+            response = await self.client.get(f"{BACKEND_URL}/live-analyses?limit=10")
+            if response.status_code != 200:
+                await self.log_test("Live Analyses Endpoints", False, f"Failed to get live analyses: {response.status_code}")
+                return False
+            
+            analyses = response.json()
+            if not isinstance(analyses, list):
+                await self.log_test("Live Analyses Endpoints", False, "Live analyses response is not a list")
+                return False
+            
+            # Test get recommended live analyses
+            response = await self.client.get(f"{BACKEND_URL}/live-analyses/recommended?limit=10")
+            if response.status_code != 200:
+                await self.log_test("Live Analyses Endpoints", False, f"Failed to get recommended live analyses: {response.status_code}")
+                return False
+            
+            recommended = response.json()
+            if not isinstance(recommended, list):
+                await self.log_test("Live Analyses Endpoints", False, "Recommended analyses response is not a list")
+                return False
+            
+            await self.log_test("Live Analyses Endpoints", True, f"Retrieved {len(analyses)} analyses, {len(recommended)} recommended")
+            return True
+            
+        except Exception as e:
+            await self.log_test("Live Analyses Endpoints", False, f"Error: {str(e)}")
+            return False
+
+    async def test_manual_live_check(self):
+        """Test manual live check functionality"""
+        try:
+            response = await self.client.post(f"{BACKEND_URL}/manual-live-check")
+            
+            if response.status_code == 200:
+                data = response.json()
+                await self.log_test("Manual Live Check", True, f"Manual live check executed: {data.get('message', '')}")
+                return True
+            else:
+                await self.log_test("Manual Live Check", False, f"Status: {response.status_code}, Response: {response.text}")
+                return False
+                
+        except Exception as e:
+            await self.log_test("Manual Live Check", False, f"Error: {str(e)}")
+            return False
+
+    async def test_results_stats_endpoint(self):
+        """Test results statistics endpoint"""
+        try:
+            response = await self.client.get(f"{BACKEND_URL}/results-stats")
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Validate response structure
+                required_fields = ['total_games', 'hits', 'misses', 'accuracy', 'recent_results']
+                missing_fields = [field for field in required_fields if field not in data]
+                
+                if missing_fields:
+                    await self.log_test("Results Stats Endpoint", False, f"Missing required fields: {missing_fields}")
+                    return False
+                
+                # Validate data types
+                if not isinstance(data['total_games'], int) or data['total_games'] < 0:
+                    await self.log_test("Results Stats Endpoint", False, "total_games must be non-negative integer")
+                    return False
+                
+                if not isinstance(data['recent_results'], list):
+                    await self.log_test("Results Stats Endpoint", False, "recent_results must be a list")
+                    return False
+                
+                await self.log_test("Results Stats Endpoint", True, 
+                                  f"Total games: {data['total_games']}, Accuracy: {data['accuracy']}%")
+                return True
+            else:
+                await self.log_test("Results Stats Endpoint", False, f"Status: {response.status_code}")
+                return False
+                
+        except Exception as e:
+            await self.log_test("Results Stats Endpoint", False, f"Error: {str(e)}")
+            return False
+
+    async def test_api_football_connection(self):
+        """Test API-Football connection"""
+        try:
+            response = await self.client.get(f"{BACKEND_URL}/test-api-connection")
+            
+            if response.status_code == 200:
+                data = response.json()
+                if data.get('status') == 'success':
+                    await self.log_test("API-Football Connection", True, f"API connection successful: {data.get('message', '')}")
+                    return True
+                else:
+                    await self.log_test("API-Football Connection", False, f"API connection failed: {data.get('message', '')}")
+                    return False
+            else:
+                await self.log_test("API-Football Connection", False, f"Status: {response.status_code}")
+                return False
+                
+        except Exception as e:
+            await self.log_test("API-Football Connection", False, f"Error: {str(e)}")
+            return False
+
+    async def test_system_status_endpoint(self):
+        """Test system status endpoint"""
+        try:
+            response = await self.client.get(f"{BACKEND_URL}/system-status")
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Validate response structure
+                required_fields = ['system_mode', 'live_data_source', 'bot_configured', 'monitoring_enabled']
+                missing_fields = [field for field in required_fields if field not in data]
+                
+                if missing_fields:
+                    await self.log_test("System Status Endpoint", False, f"Missing required fields: {missing_fields}")
+                    return False
+                
+                await self.log_test("System Status Endpoint", True, 
+                                  f"System mode: {data.get('system_mode', 'Unknown')}, Bot configured: {data.get('bot_configured', False)}")
+                return True
+            else:
+                await self.log_test("System Status Endpoint", False, f"Status: {response.status_code}")
+                return False
+                
+        except Exception as e:
+            await self.log_test("System Status Endpoint", False, f"Error: {str(e)}")
+            return False
+
+    async def test_manual_game_input(self):
+        """Test manual game input functionality"""
+        try:
+            # Test with realistic game data
+            game_data = {
+                "game_text": "Manchester City x Liverpool",
+                "league": "Premier League",
+                "current_minute": 15
+            }
+            
+            response = await self.client.post(f"{BACKEND_URL}/manual-game", json=game_data)
+            
+            if response.status_code == 200:
+                data = response.json()
+                if data.get('status') == 'success':
+                    analysis_result = data.get('analysis_result', {})
+                    await self.log_test("Manual Game Input", True, 
+                                      f"Game analyzed: {data.get('message', '')}, Probability: {analysis_result.get('probability', 'N/A')}")
+                    return True
+                else:
+                    await self.log_test("Manual Game Input", False, f"Analysis failed: {data}")
+                    return False
+            else:
+                await self.log_test("Manual Game Input", False, f"Status: {response.status_code}, Response: {response.text}")
+                return False
+                
+        except Exception as e:
+            await self.log_test("Manual Game Input", False, f"Error: {str(e)}")
+            return False
+
+    async def test_error_handling_scenarios(self):
+        """Test various error handling scenarios"""
+        try:
+            error_tests_passed = 0
+            total_error_tests = 0
+            
+            # Test 1: Invalid system mode
+            total_error_tests += 1
+            response = await self.client.post(f"{BACKEND_URL}/system-mode", json={"mode": "invalid_mode"})
+            if response.status_code == 400:
+                error_tests_passed += 1
+            
+            # Test 2: Invalid manual game format
+            total_error_tests += 1
+            response = await self.client.post(f"{BACKEND_URL}/manual-game", json={"game_text": "invalid format"})
+            if response.status_code == 400:
+                error_tests_passed += 1
+            
+            # Test 3: Missing required fields in manual game
+            total_error_tests += 1
+            response = await self.client.post(f"{BACKEND_URL}/manual-game", json={"game_text": "Team A x Team B"})
+            if response.status_code in [400, 422]:  # 422 for validation errors
+                error_tests_passed += 1
+            
+            if error_tests_passed == total_error_tests:
+                await self.log_test("Error Handling Scenarios", True, f"All {total_error_tests} error scenarios handled correctly")
+                return True
+            else:
+                await self.log_test("Error Handling Scenarios", False, f"Only {error_tests_passed}/{total_error_tests} error scenarios handled correctly")
+                return False
+                
+        except Exception as e:
+            await self.log_test("Error Handling Scenarios", False, f"Error: {str(e)}")
+            return False
+
+    async def test_clear_analyses(self):
+        """Test clearing analyses (cleanup)"""
+        try:
+            response = await self.client.delete(f"{BACKEND_URL}/live-analyses")
+            
+            if response.status_code == 200:
+                data = response.json()
+                await self.log_test("Clear Live Analyses", True, f"Cleanup successful: {data.get('message', '')}")
+                return True
+            else:
+                await self.log_test("Clear Live Analyses", False, f"Status: {response.status_code}")
+                return False
+                
+        except Exception as e:
+            await self.log_test("Clear Live Analyses", False, f"Error: {str(e)}")
             return False
 
     async def run_all_tests(self):
