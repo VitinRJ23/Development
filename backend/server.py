@@ -1920,7 +1920,8 @@ async def get_api_status():
                 bool(multi_api.api_football.api_key and multi_api.api_football.api_key != "your_api_key_here"),
                 bool(multi_api.api_futebol_br_key),
                 bool(multi_api.sportmonks_token),
-                bool(multi_api.football_data_key)
+                bool(multi_api.football_data_key),
+                multi_api.bet365_enabled
             ]),
             "recommendations": []
         }
