@@ -2025,6 +2025,11 @@ async def get_api_status():
                     "url": multi_api.football_data_url,
                     "status": "✅ Configurada" if multi_api.football_data_key else "❌ Não configurada"
                 },
+                "SportRadar": {
+                    "configured": bool(multi_api.sportradar_key),
+                    "url": multi_api.sportradar_url,
+                    "status": "✅ Configurada" if multi_api.sportradar_key else "❌ Não configurada"
+                },
                 "Bet365-Scraper": {
                     "configured": multi_api.bet365_enabled,
                     "url": "https://www.bet365.com",
