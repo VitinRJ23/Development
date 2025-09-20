@@ -3,10 +3,21 @@ import random
 import json
 from typing import List, Dict, Optional
 from playwright.async_api import async_playwright, Browser, Page
-from playwright_stealth import stealth_async
 import logging
 from datetime import datetime
 import re
+
+# Tentar importar playwright_stealth com fallback
+try:
+    from playwright_stealth import stealth_async
+    STEALTH_AVAILABLE = True
+except ImportError:
+    try:
+        from playwright_stealth import StealthConfig
+        STEALTH_AVAILABLE = True
+    except ImportError:
+        STEALTH_AVAILABLE = False
+        print("⚠️ playwright_stealth não disponível - usando configuração manual")
 
 logger = logging.getLogger(__name__)
 
