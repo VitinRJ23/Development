@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
 import uuid
 from datetime import datetime, timezone, date, timedelta
+from bet365_scraper import Bet365Scraper
 import httpx
 import asyncio
 from bs4 import BeautifulSoup
