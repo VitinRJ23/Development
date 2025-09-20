@@ -222,7 +222,18 @@ class MultiAPIFootballManager:
                 logger.error(f"❌ Erro Football-Data.org: {e}")
                 api_results['Football-Data.org'] = 0
         
-        # 5. Bet365 Scraper (EXPERIMENTAL - Apenas se habilitado)
+        # 5. SportRadar API
+        if self.sportradar_key:
+            try:
+                matches_sportradar = await self.get_matches_from_sportradar()
+                all_matches.extend(matches_sportradar)
+                api_results['SportRadar'] = len(matches_sportradar)
+                logger.info(f"🟣 SportRadar: {len(matches_sportradar)} jogos")
+            except Exception as e:
+                logger.error(f"❌ Erro SportRadar: {e}")
+                api_results['SportRadar'] = 0
+        
+        # 6. Bet365 Scraper (EXPERIMENTAL - Apenas se habilitado)
         if self.bet365_enabled:
             try:
                 matches_bet365 = await self.get_matches_from_bet365()
