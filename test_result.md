@@ -244,6 +244,18 @@ frontend:
           agent: "main"
           comment: "Added real-time live games counter with automatic updates every 30 seconds. Includes new 'Jogos Elegíveis' card in stats section and dedicated 'Jogos Elegíveis Ao Vivo' section with detailed game table, timestamp display, manual refresh button, and mode indicator. Screenshots confirm proper implementation and functionality."
 
+  - task: "Bet365 Scraper Rate Limiting Configuration"
+    implemented: true
+    working: true
+    file: "App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "Implemented frontend UI for adjusting Bet365 scraper rate limiting. Added new 'Configurações do Scraper' section with input field for rate limit seconds, warning message when value is below 600 seconds (10 minutes), and save functionality. Backend endpoints /api/scraper/settings (GET/POST) created with validation and MongoDB persistence. Screenshots confirm proper UI implementation with warning display and successful configuration saving."
+
 metadata:
   created_by: "main_agent"
   version: "1.0"
