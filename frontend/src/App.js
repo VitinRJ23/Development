@@ -46,6 +46,7 @@ const BotDashboard = () => {
     loadResultsStats();
     loadSystemMode();
     loadLiveGamesCount();
+    loadScraperSettings();
     
     const interval = setInterval(() => {
       loadAnalyses();
