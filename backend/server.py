@@ -213,6 +213,17 @@ class MultiAPIFootballManager:
                 logger.error(f"❌ Erro Football-Data.org: {e}")
                 api_results['Football-Data.org'] = 0
         
+        # 5. Bet365 Scraper (EXPERIMENTAL - Apenas se habilitado)
+        if self.bet365_enabled:
+            try:
+                matches_bet365 = await self.get_matches_from_bet365()
+                all_matches.extend(matches_bet365)
+                api_results['Bet365-Scraper'] = len(matches_bet365)
+                logger.info(f"🎭 Bet365-Scraper: {len(matches_bet365)} jogos")
+            except Exception as e:
+                logger.error(f"❌ Erro Bet365-Scraper: {e}")
+                api_results['Bet365-Scraper'] = 0
+        
         # Remover duplicatas baseado em home_team vs away_team
         unique_matches = self._remove_duplicate_matches(all_matches)
         
