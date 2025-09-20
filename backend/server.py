@@ -560,11 +560,11 @@ class MultiAPIFootballManager:
             
             async with httpx.AsyncClient(headers=headers, timeout=15.0) as client:
                 # SportRadar endpoint para jogos ao vivo
-                # Testando endpoints comuns do SportRadar
+                # Testando endpoints corretos baseados na documentação
                 endpoints_to_try = [
-                    f"{self.sportradar_url}/matches/live.json?api_key={self.sportradar_key}",
-                    f"https://api.sportradar.us/soccer/production/v4/matches/live.json?api_key={self.sportradar_key}",
-                    f"https://api.sportradar.us/soccer-extended/production/v4/matches/live.json?api_key={self.sportradar_key}"
+                    f"https://api.sportradar.us/soccer-extended/production/v4/en/sport_events/live/schedule.json?api_key={self.sportradar_key}",
+                    f"https://api.sportradar.us/soccer/production/v4/en/sport_events/live/schedule.json?api_key={self.sportradar_key}",
+                    f"https://api.sportradar.us/soccer-extended/production/v4/en/matches/live.json?api_key={self.sportradar_key}"
                 ]
                 
                 for endpoint in endpoints_to_try:
