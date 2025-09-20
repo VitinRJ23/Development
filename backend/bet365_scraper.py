@@ -80,8 +80,15 @@ class Bet365Scraper:
             
             self.page = await context.new_page()
             
-            # Aplicar stealth plugins
-            await stealth_async(self.page)
+            # Aplicar stealth plugins se disponível
+            if STEALTH_AVAILABLE:
+                try:
+                    await stealth_async(self.page)
+                    logger.info("🎭 Stealth plugins aplicados")
+                except Exception as e:
+                    logger.warning(f"Aviso: Stealth plugins falharam: {e}")
+            else:
+                logger.info("🎭 Stealth plugins não disponíveis - usando configuração manual")
             
             # Configurações adicionais para parecer humano
             await self.page.add_init_script("""
