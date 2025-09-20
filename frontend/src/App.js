@@ -140,6 +140,15 @@ const BotDashboard = () => {
     }
   };
 
+  const loadScraperSettings = async () => {
+    try {
+      const response = await axios.get(`${API}/scraper/settings`);
+      setScraperSettings(response.data);
+    } catch (error) {
+      console.error('Erro ao carregar configurações do scraper:', error);
+    }
+  };
+
   const configureBot = async () => {
     setLoading(true);
     try {
