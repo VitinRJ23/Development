@@ -195,6 +195,18 @@ backend:
           agent: "testing"
           comment: "✅ COMPREHENSIVE TESTING COMPLETED: /api/live-games-count endpoint thoroughly tested and working perfectly. Real mode: connects to API-Football, returns 0 eligible games (no live matches at test time). Fictional mode: generates 6 realistic test games with proper 0x0 scores, 1st half, ≤21min criteria. Response structure validated: includes total_live_games, eligible_games_count, eligible_games array, mode indicator, timestamp, and criteria. System mode switching between real/fictional working correctly. API-Football connection established successfully."
 
+  - task: "Bet365 Scraper Rate Limiting API"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "Created ScraperSettings model and /api/scraper/settings endpoints (GET/POST) for configuring Bet365 scraper rate limiting. Includes validation warning when rate limit is below 600 seconds, MongoDB persistence, and environment variable updates. Tested via curl and working correctly with proper warning messages for values below 10 minutes."
+
 frontend:
   - task: "Bot Configuration Dashboard"
     implemented: true
