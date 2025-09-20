@@ -548,6 +548,101 @@ class MultiAPIFootballManager:
             logger.error(f"Erro geral ao buscar Bet365: {e}")
         
         return matches
+    
+    async def get_matches_from_sportradar(self):
+        """Busca jogos do SportRadar API"""
+        matches = []
+        
+        try:
+            headers = {
+                'Accept': 'application/json'
+            }
+            
+            async with httpx.AsyncClient(headers=headers, timeout=15.0) as client:
+                # SportRadar endpoint para jogos ao vivo
+                # Testando endpoints comuns do SportRadar
+                endpoints_to_try = [
+                    f"{self.sportradar_url}/matches/live.json?api_key={self.sportradar_key}",
+                    f"https://api.sportradar.us/soccer/production/v4/matches/live.json?api_key={self.sportradar_key}",
+                    f"https://api.sportradar.us/soccer-extended/production/v4/matches/live.json?api_key={self.sportradar_key}"
+                ]
+                
+                for endpoint in endpoints_to_try:
+                    try:
+                        response = await client.get(endpoint)
+                        
+                        if response.status_code == 200:
+                            data = response.json()
+                            logger.info(f"✅ SportRadar funcionando: {endpoint}")
+                            
+                            # Processar dados do SportRadar
+                            if 'matches' in data:
+                                for match in data['matches']:
+                                    match_data = self._parse_sportradar_match(match)
+                                    if match_data:
+                                        matches.append(match_data)
+                            
+                            break  # Se funcionou, usar este endpoint
+                            
+                        elif response.status_code == 401:
+                            logger.error("🔑 SportRadar: API Key inválida")
+                        elif response.status_code == 403:
+                            logger.error("🔑 SportRadar: Acesso negado")
+                        elif response.status_code == 429:
+                            logger.error("🔑 SportRadar: Rate limit excedido")
+                        else:
+                            logger.warning(f"SportRadar erro {response.status_code} em {endpoint}")
+                            
+                    except Exception as e:
+                        logger.warning(f"Erro ao testar endpoint SportRadar {endpoint}: {e}")
+                        continue
+                    
+        except Exception as e:
+            logger.error(f"Erro ao buscar SportRadar: {e}")
+        
+        return matches
+    
+    def _parse_sportradar_match(self, match_data: Dict) -> Optional[Dict]:
+        """Converte dados do SportRadar para formato padrão"""
+        try:
+            # Verificar se o jogo está ao vivo
+            status = match_data.get('match_status', '')
+            if status not in ['live', '1st_half', '2nd_half', 'halftime']:
+                return None
+            
+            # Extrair informações dos times
+            home_team = match_data.get('home_competitor', {}).get('name', 'Time Casa')
+            away_team = match_data.get('away_competitor', {}).get('name', 'Time Fora')
+            
+            # Extrair placar
+            home_score = match_data.get('home_score', 0) or 0
+            away_score = match_data.get('away_score', 0) or 0
+            
+            # Extrair tempo de jogo
+            match_time = match_data.get('match_time', 0) or 0
+            
+            # Determinar half
+            half = '1st' if status in ['1st_half', 'live'] and match_time <= 45 else '2nd'
+            
+            return {
+                'home_team': home_team,
+                'away_team': away_team,
+                'league': match_data.get('tournament', {}).get('name', 'SportRadar Live'),
+                'current_score_home': home_score,
+                'current_score_away': away_score,
+                'current_minute': match_time,
+                'half': half,
+                'is_eligible': True,
+                'fixture_id': f"sr_{match_data.get('id', 0)}",
+                'live_data_source': 'sportradar',
+                'country': match_data.get('tournament', {}).get('category', {}).get('name', 'Internacional'),
+                'season': '2024/25',
+                'round': 'Ao Vivo'
+            }
+            
+        except Exception as e:
+            logger.error(f"Erro ao processar jogo SportRadar: {e}")
+            return None
 
 class LiveFootballAPI:
     def __init__(self):
