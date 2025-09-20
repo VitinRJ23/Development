@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
 import uuid
 from datetime import datetime, timezone, date, timedelta
-from bet365_scraper import Bet365Scraper
+from bet365_scraper_simple import SimpleBet365Scraper
 import httpx
 import asyncio
 from bs4 import BeautifulSoup
@@ -507,7 +507,7 @@ class MultiAPIFootballManager:
             
             # Usar o scraper com timeout
             try:
-                async with Bet365Scraper() as scraper:
+                async with SimpleBet365Scraper() as scraper:
                     matches = await asyncio.wait_for(
                         scraper.get_live_matches(), 
                         timeout=60.0  # 1 minuto timeout
