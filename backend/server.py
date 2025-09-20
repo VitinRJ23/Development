@@ -128,6 +128,9 @@ class MultiAPIFootballManager:
         self.football_data_key = os.environ.get('FOOTBALL_DATA_KEY') 
         self.football_data_url = 'https://api.football-data.org/v4'
         
+        # Bet365 Scraper (EXPERIMENTAL - Use com cuidado)
+        self.bet365_enabled = os.environ.get('BET365_SCRAPER_ENABLED', 'false').lower() == 'true'
+        
         logger.info("🔧 Multi-API Manager inicializado")
         self._log_api_status()
     
