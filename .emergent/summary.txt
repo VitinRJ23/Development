@@ -1,103 +1,63 @@
 <analysis>
-The AI engineer successfully built a Telegram bot for Bet365 match analysis, starting from scratch. Initial development focused on a basic bot, scraping, a first-half goal algorithm, and Telegram notifications. Key challenges included overcoming Bet365's anti-bot measures by switching from direct scraping to a third-party API (API-Football). The system evolved to prioritize real-time live game analysis, adhering to strict user-defined criteria (0x0 score, 1st half, max 21 minutes). Extensive backend and frontend work involved integrating the API, refining the analysis algorithm, implementing a notification template, and adding UI features for monitoring, manual game input, and a fictional mode. Debugging included fixing MongoDB ObjectId issues, algorithm logic for recommended odds, and frontend button functionality. The AI engineer is currently investigating a potential new API and adding a real-time game counter.
+The AI engineer's work revolved around enhancing a Telegram bot for Bet365 football analysis. Initially, the focus was on improving API robustness and maximizing live game coverage. This involved extensive debugging of  and , leading to the rejection of memory scraping due to technical and legal complexities. A core achievement was the implementation of a  to integrate and manage , , , and the newly added . The AI engineer successfully debugged API credentials and corrected data status mappings for these, ensuring a fallback system. A real-time game counter was added to the frontend. A significant bug where the  for monitoring was not running was identified and fixed. Finally, a  (initially Playwright-based, then  due to container environment issues) was developed and integrated, successfully detecting games like Fujieda MYFC vs Jubilo Iwata. The work culminated in 6 APIs being integrated, with SportRadar's basic authentication verified, and a pending request for a frontend rate limiting option.
 </analysis>
 
 <product_requirements>
-The user requested a Telegram bot for Bet365 football match analysis, specifically to identify opportunities for at least one goal in the first half for a Telegram group.
-Key requirements include:
-1.  **Bot Creation**: The bot should be created from scratch and added as an admin to a specified Telegram group.
-2.  **Data Source**: Initially, the bot was to analyze data from bet365.bet.br (web scraping), but due to anti-bot protections, it shifted to using a third-party API (API-Football). No fictional data should be used for production.
-3.  **Analysis Algorithm**: Develop an algorithm to identify first-half goal opportunities. The algorithm should adapt to match the reference group's recommendations.
-4.  **Operating Hours**: The bot must function 24 hours a day, continuously monitoring matches.
-5.  **Notifications**: The bot must send formatted notifications to the Telegram group upon detecting favorable patterns.
-6.  **Match Scope**: Initially, the bot looked at daily games, but it was updated to analyze literally all leagues (Sub-23 to UEFA Champions League) and only games happening on the current day. Later, this was refined to exclusively analyze *live* games.
-7.  **Live Game Criteria**: For live games, critical, non-negotiable rules were established:
-    *   Game must be live.
-    *   Score must be 0x0.
-    *   Must be in the first half.
-    *   Must be at most 21 minutes into the game.
-8.  **Odds Criteria**: Minimum odd of 1.5, recommended odd of 1.6.
-9.  **Frontend Features**:
-    *   Dashboard to monitor bot status, total analyses, recommended analyses, and notifications sent.
-    *   Field to manually input any game for analysis (Teste x Teste or Teste vs Teste format), displaying Aposta recomendada ✅ or Aposta recusada ❌.
-    *   Option for jogos ficticios (fictional games) for testing, with a clear indicator if the bot is in real or fictional mode.
-    *   Display results (hits, misses, accuracy) based on whether a recommended bet resulted in a first-half goal.
-    *   A functional Limpar Análises button to clear both backend and frontend analyses and recent messages.
-    *   Display the number of games being analyzed in real-time.
-10. **Template**: The notification template should be ⚽🏆 Rogerin.Tips Peladeiro ⚽🏆.
+The user requires a Telegram bot to identify at least one goal in the first half opportunities from football matches, sending formatted notifications. The bot must monitor all leagues 24/7, specifically focusing on live games with a 0x0 score, in the first half, and at most 21 minutes in, with minimum odds of 1.5 and recommended odds of 1.6.
+
+Initially, web scraping was considered but transitioned to  due to anti-bot measures. The application includes a React dashboard to monitor bot status, analysis results (hits/misses), manually input games for analysis, toggle a fictional games mode, and clear analyses. A key addition was the requirement to display the real-time count of games being analyzed. Recently, the user has emphasized maximizing the number of monitored games, leading to the integration of multiple APIs (, , , ) and the development of a . The latest request is to add a frontend option to adjust the Bet365 scraper's rate limiting, with a warning against setting it below 10 minutes.
 </product_requirements>
 
 <key_technical_concepts>
-- **FastAPI**: Python web framework for backend API.
-- **React**: JavaScript library for building user interfaces.
-- **MongoDB**: NoSQL database for data storage (analyses, bot settings, results).
-- **Telegram Bot API**: For sending notifications to the user's group.
-- **Web Scraping**: Initial approach for data collection (later abandoned).
-- **API-Football**: Third-party API for live football match data.
-- **UUIDs**: Used instead of MongoDB ObjectIDs for JSON serialization.
-- **Tailwind CSS**: For styling the frontend.
-- **Supervisor**: Process control system for managing backend and frontend services.
+- **FastAPI**: Backend API development.
+- **React**: Frontend UI.
+- **MongoDB**: Database for settings and analyses.
+- **Telegram Bot API**: Notifications.
+- **Multi-API Integration**: API-Football, API-Futebol.com.br, SportMonks, Football-Data.org, SportRadar.
+- **Web Scraping**: Custom  Bet365 scraper.
+- **APScheduler**: Background task scheduling.
+- **UUIDs**: ID generation for MongoDB documents.
+- **Tailwind CSS**: Frontend styling.
+- **Supervisor**: Process management.
 </key_technical_concepts>
 
 <code_architecture>
-The application follows a standard full-stack architecture with a React frontend, FastAPI backend, and MongoDB database.
+The application uses a standard full-stack setup: React frontend, FastAPI backend, and MongoDB database.
 
 
 
-- ****: This is the core of the backend.
-    - **Importance**: Contains the FastAPI app, defines API endpoints (, , , , , , , , , ). It handles MongoDB interactions, Telegram bot integration, the live game analysis algorithm, and system configuration.
-    - **Changes made**:
-        - Initial setup with basic CRUD for bot settings and analysis.
-        - Integration of .
-        - Conversion from MongoDB  to  for Pydantic models.
-        - Implementation of a  class (later replaced with API calls).
-        - Addition of  and  Pydantic models.
-        - Algorithm adjustments for probability calculation, odds criteria (min 1.5, recommended 1.6), and live game criteria (0x0, 1st half, <=21min).
-        - Integration with API-Football for live game data, including API key handling.
-        - Implementation of fictional game mode toggle.
-        - Endpoints for manual game analysis, result tracking, and testing Telegram notifications.
-        - Logic to handle  status.
-        - Enhanced  endpoint.
-        - Added  for API debugging.
-- ****: The main React component for the user interface.
-    - **Importance**: Renders the dashboard, displays bot status, analysis results, allows configuration changes, and interacts with the backend API.
-    - **Changes made**:
-        - Initial functional and aesthetic UI using Tailwind CSS.
-        - Display of bot settings and analysis data.
-        - Integration of .
-        - Addition of input fields for , , , , .
-        - Implementation of features for manual game input, toggling fictional/real mode, and displaying results (hits/misses).
-        - Addition of a Limpar Análises (Clear Analyses) button.
-        - Display of API status and manual game analysis results (recommended/refused).
-        - Adjustment of  dropdown.
-        - Display of .
-- ****: Global and component-specific styles for the React app.
-    - **Importance**: Provides the visual styling of the application.
-    - **Changes made**: Minor styling adjustments throughout the development to enhance UI.
-- ****: Environment variables for the backend.
-    - **Importance**: Stores sensitive keys like  and .
-    - **Changes made**:  was added and populated.
-- ****: Python dependencies.
-    - **Importance**: Lists all necessary Python libraries for the backend.
-    - **Changes made**:  and  (for API-Football) were added.
-- ****: User documentation.
-    - **Importance**: Provides instructions for the user on how to use the system.
-    - **Changes made**: Created as part of the post-implementation documentation.
+-   ****:
+    -   **Importance**: Core backend logic, FastAPI endpoints (, , , , etc.), MongoDB interactions, Telegram bot integration, live game analysis algorithm, and multi-API management.
+    -   **Changes made**: Implemented  for multiple API data sources (API-Football, API-Futebol.com.br, SportMonks, Football-Data.org, SportRadar, Bet365 Scraper). Added  and  endpoints. Fixed  not running. Corrected  status mapping. Adjusted API-Football filtering for live games. Integrated . Improved logging and error handling for APIs.
+-   ****:
+    -   **Importance**: Initial attempt at Bet365 scraping using Playwright.
+    -   **Changes made**: Created, but later replaced due to container environment issues.
+-   ****:
+    -   **Importance**: Current Bet365 scraper using  and  for lightweight web scraping.
+    -   **Changes made**: Created as a replacement for the Playwright-based scraper. Includes logic for navigating Bet365 and extracting live match data, with a configurable rate limit.
+-   ****:
+    -   **Importance**: Main React component for the user dashboard. Displays bot settings, analysis results, and interacts with the backend.
+    -   **Changes made**: Integrated . Added display for real-time live game count. Introduced a new Jogos Elegíveis card and a detailed Jogos Elegíveis Ao Vivo section showing games detected by multiple APIs, their source, and update timestamp/button. Updated to reflect Multi-API mode.
+-   ****:
+    -   **Importance**: Stores environment variables, including API keys.
+    -   **Changes made**: Added , , , , , , .
+-   ****:
+    -   **Importance**: Python dependencies.
+    -   **Changes made**: Added ,  (later removed), , .
 </code_architecture>
 
 <pending_tasks>
-- **Investigate **: Analyze this alternative API for Bet365 data.
-- **Display Real-time Analyzed Games Count**: Implement a frontend field to show the number of games currently being analyzed.
+-   **Full SportRadar API Integration**: Complete the data fetching and processing logic for SportRadar within , beyond basic authentication.
+-   **Frontend Rate Limiting Control**: Implement a UI option in the frontend for users to adjust the , with a warning not to set it below 10 minutes.
+-   **API-Futebol.com.br Credentials**: User needs to resolve the  daily limit issue and ensure the key is active and correctly configured.
 </pending_tasks>
 
 <current_work>
-The AI engineer is currently addressing two user requests from Chat Message 503.
-1.  **API Investigation**: The primary focus is on evaluating the provided  repository. The AI engineer is in the process of analyzing the files within this repository to understand its functionality and determine if it can serve as a suitable alternative or supplementary API for the bot, especially given previous difficulties with web scraping and the 100-request daily limit of the free API-Football plan.
-2.  **Frontend Display**: The secondary task is to implement a new frontend element that displays the number of games being analyzed in real-time. This involves updating the UI to fetch and render this specific metric from the backend.
+Immediately before this summary request, the AI engineer was integrating the newly provided SportRadar API key into the multi-API system. This involved adding  to the  file, updating the  class in  to include SportRadar as a data source, and modifying the  endpoint to reflect its configuration. The AI engineer successfully verified the SportRadar API key by testing a basic endpoint (), which returned season data, confirming the key's validity for initial connections, though the full integration of live game data fetching remains.
 
-Immediately before the summary request, the AI engineer was deep-diving into the  repository, having used  to gather initial information about it and then attempting to analyze its files. The last action was  to list the files within the explored repository.
+Concurrently, the AI engineer adjusted the  in  to a safer 10-minute interval as per the user's explicit request. The next immediate step indicated by the user is to expose this rate limiting option in the frontend, which has not yet been implemented. The application currently has 6 APIs configured, with 5 functioning and 1 (API-Futebol.com.br) facing daily limits. The system is actively monitoring games using the configured APIs and applying the defined eligibility criteria.
 </current_work>
 
 <optional_next_step>
-Continue analyzing the  repository to determine its suitability.
+Implement the frontend UI option to adjust the Bet365 scraper rate limiting, including the warning, and then complete SportRadar's full live game data integration.
 </optional_next_step>

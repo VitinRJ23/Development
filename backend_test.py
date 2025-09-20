@@ -13,7 +13,7 @@ from typing import Dict, Any
 import sys
 
 # Backend URL from environment
-BACKEND_URL = "https://footytipster.preview.emergentagent.com/api"
+BACKEND_URL = "https://footyinsights-1.preview.emergentagent.com/api"
 
 class BackendTester:
     def __init__(self):

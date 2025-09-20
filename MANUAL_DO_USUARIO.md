@@ -27,7 +27,7 @@
 ### **Quando o grupo de referência enviar uma aposta que nosso bot não detectou:**
 
 1. **Via Dashboard** (Interface Web):
-   - Acesse: https://footytipster.preview.emergentagent.com
+   - Acesse: https://footyinsights-1.preview.emergentagent.com
    - Use o botão "Verificação Manual" para forçar nova análise
 
 2. **Via API** (Automático):
@@ -168,7 +168,7 @@ O bot está preparado para aprender e se adaptar baseado no grupo de referência
 ## 📞 SUPORTE
 
 Para ajustes no algoritmo ou configurações avançadas, todos os endpoints estão disponíveis via API REST em:
-- **Dashboard**: https://footytipster.preview.emergentagent.com
+- **Dashboard**: https://footyinsights-1.preview.emergentagent.com
 - **API Base**: /api/
 
 **O sistema está 100% funcional e pronto para monitoramento contínuo! 🚀**
