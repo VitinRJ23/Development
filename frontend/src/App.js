@@ -277,6 +277,30 @@ const BotDashboard = () => {
     }
   };
 
+  const updateScraperSettings = async () => {
+    setLoading(true);
+    try {
+      const response = await axios.post(`${API}/scraper/settings`, scraperSettings);
+      setStatus('⚙️ Configurações do scraper atualizadas!');
+      
+      if (response.data.warning) {
+        setStatus(`⚠️ ${response.data.warning}`);
+      }
+      
+      setTimeout(() => setStatus(''), 4000);
+    } catch (error) {
+      setStatus(`Erro: ${error.response?.data?.detail || error.message}`);
+      setTimeout(() => setStatus(''), 5000);
+    }
+    setLoading(false);
+  };
+
+  const handleRateLimitChange = (value) => {
+    const numValue = parseInt(value);
+    setScraperSettings({...scraperSettings, bet365_rate_limit_seconds: numValue});
+    setShowRateLimitWarning(numValue < 600);
+  };
+
   const formatDateTime = (dateString) => {
     return new Date(dateString).toLocaleString('pt-BR');
   };
