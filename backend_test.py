@@ -928,12 +928,22 @@ class BackendTester:
         print("=" * 80)
         print()
         
-        # Test order: Basic connectivity first, then core functionality, focusing on live games counter
+        # Test order: Basic connectivity first, then core functionality, focusing on scraper settings
         tests = [
             ("Basic Connectivity", self.test_root_endpoint),
             ("Database Connectivity", self.test_database_connectivity),
             ("System Status Endpoint", self.test_system_status_endpoint),
-            ("Live Games Count Endpoint - PRIMARY FOCUS", self.test_live_games_count_endpoint),
+            
+            # NEW SCRAPER SETTINGS TESTS - PRIMARY FOCUS
+            ("Get Scraper Settings (Default)", self.test_get_scraper_settings_default),
+            ("Post Scraper Settings (Valid, No Warning)", self.test_post_scraper_settings_valid_no_warning),
+            ("Post Scraper Settings (With Warning)", self.test_post_scraper_settings_with_warning),
+            ("Scraper Settings Data Persistence", self.test_scraper_settings_data_persistence),
+            ("Scraper Settings Input Validation", self.test_scraper_settings_input_validation),
+            ("Scraper Settings Integration", self.test_scraper_settings_integration),
+            
+            # Existing tests
+            ("Live Games Count Endpoint", self.test_live_games_count_endpoint),
             ("System Mode Switching", self.test_system_mode_switching),
             ("Live Analyses Endpoints", self.test_live_analyses_endpoints),
             ("Manual Live Check", self.test_manual_live_check),
