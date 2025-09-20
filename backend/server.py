@@ -2181,6 +2181,47 @@ async def get_live_games_count():
             "error": str(e)
         }
 
+# Scraper Settings Endpoints
+@api_router.get("/scraper/settings")
+async def get_scraper_settings():
+    """Obtém configurações atuais do scraper"""
+    settings = await db.scraper_settings.find_one({})
+    if not settings:
+        # Retornar configurações padrão
+        default_settings = {
+            "bet365_rate_limit_seconds": int(os.environ.get('BET365_SCRAPER_RATE_LIMIT_SECONDS', '600'))
+        }
+        return default_settings
+    
+    if '_id' in settings:
+        del settings['_id']
+    
+    return settings
+
+@api_router.post("/scraper/settings")
+async def update_scraper_settings(settings: ScraperSettings):
+    """Atualiza configurações do scraper"""
+    
+    # Validar se o rate limit não está muito baixo
+    if settings.bet365_rate_limit_seconds < 600:  # 10 minutos
+        logger.warning(f"⚠️ Rate limit muito baixo configurado: {settings.bet365_rate_limit_seconds} segundos")
+    
+    settings_dict = settings.dict()
+    
+    # Salvar no banco de dados
+    await db.scraper_settings.replace_one({}, settings_dict, upsert=True)
+    
+    # Atualizar variável de ambiente temporariamente para esta sessão
+    os.environ['BET365_SCRAPER_RATE_LIMIT_SECONDS'] = str(settings.bet365_rate_limit_seconds)
+    
+    logger.info(f"🔧 Configurações do scraper atualizadas: Rate limit = {settings.bet365_rate_limit_seconds}s")
+    
+    return {
+        "message": "Configurações do scraper atualizadas com sucesso",
+        "settings": settings_dict,
+        "warning": "Rate limit abaixo de 10 minutos não é recomendado" if settings.bet365_rate_limit_seconds < 600 else None
+    }
+
 # Scheduler setup - OTIMIZADO PARA AO VIVO
 @app.on_event("startup")
 async def startup_event():
