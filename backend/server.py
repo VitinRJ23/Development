@@ -505,13 +505,13 @@ class MultiAPIFootballManager:
             except:
                 pass
             
-            # Usar o scraper com timeout
+            # Usar o scraper simples com timeout
             try:
-                async with SimpleBet365Scraper() as scraper:
-                    matches = await asyncio.wait_for(
-                        scraper.get_live_matches(), 
-                        timeout=60.0  # 1 minuto timeout
-                    )
+                scraper = SimpleBet365Scraper()
+                matches = await asyncio.wait_for(
+                    scraper.get_live_matches(), 
+                    timeout=60.0  # 1 minuto timeout
+                )
                 
                 # Salvar timestamp do último request
                 with open(last_request_file, 'w') as f:
