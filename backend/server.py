@@ -108,6 +108,11 @@ class BotSettings(BaseModel):
     check_interval_minutes: int = 5  # Verificação mais frequente para dados ao vivo
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
+class ScraperSettings(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    bet365_rate_limit_seconds: int = 600  # 10 minutos por padrão
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
 # Live Data Functions
 class MultiAPIFootballManager:
     """Gerenciador de múltiplas APIs de futebol para maximizar cobertura de jogos"""
