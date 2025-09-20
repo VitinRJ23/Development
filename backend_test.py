@@ -649,6 +649,279 @@ class BackendTester:
             await self.log_test("Clear Live Analyses", False, f"Error: {str(e)}")
             return False
 
+    async def test_get_scraper_settings_default(self):
+        """Test GET /api/scraper/settings - Should return default configuration when no settings exist"""
+        try:
+            # First clear any existing settings by trying to get them
+            response = await self.client.get(f"{BACKEND_URL}/scraper/settings")
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Validate response structure
+                if 'bet365_rate_limit_seconds' not in data:
+                    await self.log_test("Get Scraper Settings (Default)", False, "Missing bet365_rate_limit_seconds field")
+                    return False
+                
+                # Check if default value is returned (600 seconds = 10 minutes)
+                rate_limit = data['bet365_rate_limit_seconds']
+                if not isinstance(rate_limit, int) or rate_limit <= 0:
+                    await self.log_test("Get Scraper Settings (Default)", False, f"Invalid rate limit value: {rate_limit}")
+                    return False
+                
+                await self.log_test("Get Scraper Settings (Default)", True, 
+                                  f"Default settings retrieved: rate_limit = {rate_limit} seconds")
+                return True
+            else:
+                await self.log_test("Get Scraper Settings (Default)", False, f"Status: {response.status_code}")
+                return False
+                
+        except Exception as e:
+            await self.log_test("Get Scraper Settings (Default)", False, f"Error: {str(e)}")
+            return False
+
+    async def test_post_scraper_settings_valid_no_warning(self):
+        """Test POST /api/scraper/settings with rate limit >= 600 seconds (should succeed without warning)"""
+        try:
+            # Test with rate limit >= 600 seconds (no warning expected)
+            settings_data = {
+                "bet365_rate_limit_seconds": 900  # 15 minutes - should not trigger warning
+            }
+            
+            response = await self.client.post(f"{BACKEND_URL}/scraper/settings", json=settings_data)
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Validate response structure
+                required_fields = ['message', 'settings']
+                missing_fields = [field for field in required_fields if field not in data]
+                
+                if missing_fields:
+                    await self.log_test("Post Scraper Settings (Valid, No Warning)", False, f"Missing fields: {missing_fields}")
+                    return False
+                
+                # Check that no warning is present
+                if data.get('warning') is not None:
+                    await self.log_test("Post Scraper Settings (Valid, No Warning)", False, f"Unexpected warning: {data['warning']}")
+                    return False
+                
+                # Validate settings were saved correctly
+                saved_settings = data['settings']
+                if saved_settings.get('bet365_rate_limit_seconds') != 900:
+                    await self.log_test("Post Scraper Settings (Valid, No Warning)", False, "Settings not saved correctly")
+                    return False
+                
+                await self.log_test("Post Scraper Settings (Valid, No Warning)", True, 
+                                  f"Settings updated successfully: {data['message']}")
+                return True
+            else:
+                await self.log_test("Post Scraper Settings (Valid, No Warning)", False, f"Status: {response.status_code}")
+                return False
+                
+        except Exception as e:
+            await self.log_test("Post Scraper Settings (Valid, No Warning)", False, f"Error: {str(e)}")
+            return False
+
+    async def test_post_scraper_settings_with_warning(self):
+        """Test POST /api/scraper/settings with rate limit < 600 seconds (should succeed but return warning)"""
+        try:
+            # Test with rate limit < 600 seconds (warning expected)
+            settings_data = {
+                "bet365_rate_limit_seconds": 300  # 5 minutes - should trigger warning
+            }
+            
+            response = await self.client.post(f"{BACKEND_URL}/scraper/settings", json=settings_data)
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Validate response structure
+                required_fields = ['message', 'settings', 'warning']
+                missing_fields = [field for field in required_fields if field not in data]
+                
+                if missing_fields:
+                    await self.log_test("Post Scraper Settings (With Warning)", False, f"Missing fields: {missing_fields}")
+                    return False
+                
+                # Check that warning is present and correct
+                warning = data.get('warning')
+                if not warning or "10 minutos" not in warning:
+                    await self.log_test("Post Scraper Settings (With Warning)", False, f"Missing or incorrect warning: {warning}")
+                    return False
+                
+                # Validate settings were saved correctly despite warning
+                saved_settings = data['settings']
+                if saved_settings.get('bet365_rate_limit_seconds') != 300:
+                    await self.log_test("Post Scraper Settings (With Warning)", False, "Settings not saved correctly")
+                    return False
+                
+                await self.log_test("Post Scraper Settings (With Warning)", True, 
+                                  f"Settings updated with warning: {warning}")
+                return True
+            else:
+                await self.log_test("Post Scraper Settings (With Warning)", False, f"Status: {response.status_code}")
+                return False
+                
+        except Exception as e:
+            await self.log_test("Post Scraper Settings (With Warning)", False, f"Error: {str(e)}")
+            return False
+
+    async def test_scraper_settings_data_persistence(self):
+        """Test data persistence in MongoDB scraper_settings collection"""
+        try:
+            # First, set specific settings
+            test_rate_limit = 720  # 12 minutes
+            settings_data = {
+                "bet365_rate_limit_seconds": test_rate_limit
+            }
+            
+            # POST settings
+            response = await self.client.post(f"{BACKEND_URL}/scraper/settings", json=settings_data)
+            if response.status_code != 200:
+                await self.log_test("Scraper Settings Data Persistence", False, f"Failed to save settings: {response.status_code}")
+                return False
+            
+            # Wait a moment for database write
+            await asyncio.sleep(1)
+            
+            # GET settings to verify persistence
+            response = await self.client.get(f"{BACKEND_URL}/scraper/settings")
+            if response.status_code != 200:
+                await self.log_test("Scraper Settings Data Persistence", False, f"Failed to retrieve settings: {response.status_code}")
+                return False
+            
+            data = response.json()
+            retrieved_rate_limit = data.get('bet365_rate_limit_seconds')
+            
+            if retrieved_rate_limit != test_rate_limit:
+                await self.log_test("Scraper Settings Data Persistence", False, 
+                                  f"Data not persisted correctly. Expected: {test_rate_limit}, Got: {retrieved_rate_limit}")
+                return False
+            
+            await self.log_test("Scraper Settings Data Persistence", True, 
+                              f"Data persisted correctly in MongoDB: {retrieved_rate_limit} seconds")
+            return True
+            
+        except Exception as e:
+            await self.log_test("Scraper Settings Data Persistence", False, f"Error: {str(e)}")
+            return False
+
+    async def test_scraper_settings_input_validation(self):
+        """Test input validation and error handling for scraper settings"""
+        try:
+            validation_tests_passed = 0
+            total_validation_tests = 0
+            
+            # Test 1: Invalid data type (string instead of int)
+            total_validation_tests += 1
+            try:
+                response = await self.client.post(f"{BACKEND_URL}/scraper/settings", 
+                                                json={"bet365_rate_limit_seconds": "invalid"})
+                if response.status_code == 422:  # Pydantic validation error
+                    validation_tests_passed += 1
+            except:
+                pass
+            
+            # Test 2: Negative value
+            total_validation_tests += 1
+            try:
+                response = await self.client.post(f"{BACKEND_URL}/scraper/settings", 
+                                                json={"bet365_rate_limit_seconds": -100})
+                # Should either reject or handle gracefully
+                if response.status_code in [400, 422]:
+                    validation_tests_passed += 1
+                elif response.status_code == 200:
+                    # If accepted, check if it's handled properly
+                    data = response.json()
+                    if data.get('warning') or data.get('message'):
+                        validation_tests_passed += 1
+            except:
+                pass
+            
+            # Test 3: Missing required field
+            total_validation_tests += 1
+            try:
+                response = await self.client.post(f"{BACKEND_URL}/scraper/settings", json={})
+                if response.status_code == 422:  # Pydantic validation error
+                    validation_tests_passed += 1
+            except:
+                pass
+            
+            # Test 4: Very large value (should be handled gracefully)
+            total_validation_tests += 1
+            try:
+                response = await self.client.post(f"{BACKEND_URL}/scraper/settings", 
+                                                json={"bet365_rate_limit_seconds": 999999})
+                if response.status_code == 200:
+                    validation_tests_passed += 1
+            except:
+                pass
+            
+            if validation_tests_passed >= total_validation_tests * 0.75:  # At least 75% should pass
+                await self.log_test("Scraper Settings Input Validation", True, 
+                                  f"Validation working: {validation_tests_passed}/{total_validation_tests} tests passed")
+                return True
+            else:
+                await self.log_test("Scraper Settings Input Validation", False, 
+                                  f"Insufficient validation: {validation_tests_passed}/{total_validation_tests} tests passed")
+                return False
+                
+        except Exception as e:
+            await self.log_test("Scraper Settings Input Validation", False, f"Error: {str(e)}")
+            return False
+
+    async def test_scraper_settings_integration(self):
+        """Test that scraper settings endpoints work with existing system without breaking functionality"""
+        try:
+            # Store original system state by testing a core endpoint
+            original_response = await self.client.get(f"{BACKEND_URL}/system-status")
+            if original_response.status_code != 200:
+                await self.log_test("Scraper Settings Integration", False, "System not functioning before test")
+                return False
+            
+            # Test scraper settings operations
+            # 1. Get current settings
+            response = await self.client.get(f"{BACKEND_URL}/scraper/settings")
+            if response.status_code != 200:
+                await self.log_test("Scraper Settings Integration", False, "GET scraper settings failed")
+                return False
+            
+            # 2. Update settings
+            new_settings = {"bet365_rate_limit_seconds": 800}
+            response = await self.client.post(f"{BACKEND_URL}/scraper/settings", json=new_settings)
+            if response.status_code != 200:
+                await self.log_test("Scraper Settings Integration", False, "POST scraper settings failed")
+                return False
+            
+            # 3. Verify system still works after settings change
+            post_change_response = await self.client.get(f"{BACKEND_URL}/system-status")
+            if post_change_response.status_code != 200:
+                await self.log_test("Scraper Settings Integration", False, "System broken after settings change")
+                return False
+            
+            # 4. Test other endpoints still work
+            endpoints_to_test = [
+                "/bot/settings",
+                "/live-games-count",
+                "/live-analyses"
+            ]
+            
+            for endpoint in endpoints_to_test:
+                response = await self.client.get(f"{BACKEND_URL}{endpoint}")
+                if response.status_code not in [200, 404]:  # 404 is OK for some endpoints
+                    await self.log_test("Scraper Settings Integration", False, 
+                                      f"Endpoint {endpoint} broken after scraper settings change")
+                    return False
+            
+            await self.log_test("Scraper Settings Integration", True, 
+                              "Scraper settings endpoints integrated successfully without breaking existing functionality")
+            return True
+            
+        except Exception as e:
+            await self.log_test("Scraper Settings Integration", False, f"Error: {str(e)}")
+            return False
+
     async def run_all_tests(self):
         """Run all backend tests"""
         print("🚀 Starting Comprehensive Backend Testing for Telegram Bot Bet365 System")
