@@ -162,6 +162,11 @@ class MultiAPIFootballManager:
         else:
             apis_status.append("❌ Football-Data.org")
         
+        if self.sportradar_key:
+            apis_status.append("✅ SportRadar")
+        else:
+            apis_status.append("❌ SportRadar")
+        
         if self.bet365_enabled:
             apis_status.append("🎭 Bet365-Scraper")
         else:
