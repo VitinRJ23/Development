@@ -519,8 +519,8 @@ class MultiAPIFootballManager:
                 with open(last_request_file, 'r') as f:
                     last_request = float(f.read())
                     time_since_last = time.time() - last_request
-                    if time_since_last < 300:  # 5 minutos entre requests
-                        logger.info(f"🎭 Bet365: Rate limit - aguardando {300 - time_since_last:.0f}s")
+                    if time_since_last < 600:  # 10 minutos entre requests para maior segurança
+                        logger.info(f"🎭 Bet365: Rate limit - aguardando {600 - time_since_last:.0f}s")
                         return []
             except:
                 pass
