@@ -484,6 +484,50 @@ class MultiAPIFootballManager:
             logger.error(f"Erro ao buscar Football-Data.org: {e}")
         
         return matches
+    
+    async def get_matches_from_bet365(self):
+        """Busca jogos do Bet365 via scraping (EXPERIMENTAL)"""
+        matches = []
+        
+        try:
+            logger.info("🎭 Iniciando scraping do Bet365 (EXPERIMENTAL)...")
+            
+            # Rate limiting agressivo para Bet365
+            import time
+            last_request_file = '/tmp/bet365_last_request'
+            try:
+                with open(last_request_file, 'r') as f:
+                    last_request = float(f.read())
+                    time_since_last = time.time() - last_request
+                    if time_since_last < 300:  # 5 minutos entre requests
+                        logger.info(f"🎭 Bet365: Rate limit - aguardando {300 - time_since_last:.0f}s")
+                        return []
+            except:
+                pass
+            
+            # Usar o scraper com timeout
+            try:
+                async with Bet365Scraper() as scraper:
+                    matches = await asyncio.wait_for(
+                        scraper.get_live_matches(), 
+                        timeout=60.0  # 1 minuto timeout
+                    )
+                
+                # Salvar timestamp do último request
+                with open(last_request_file, 'w') as f:
+                    f.write(str(time.time()))
+                    
+            except asyncio.TimeoutError:
+                logger.error("🎭 Bet365: Timeout - scraping demorou mais que 60s")
+                return []
+            except Exception as e:
+                logger.error(f"🎭 Bet365: Erro durante scraping: {e}")
+                return []
+                
+        except Exception as e:
+            logger.error(f"Erro geral ao buscar Bet365: {e}")
+        
+        return matches
 
 class LiveFootballAPI:
     def __init__(self):
