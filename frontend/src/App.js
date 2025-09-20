@@ -33,6 +33,10 @@ const BotDashboard = () => {
     mode: 'Real',
     timestamp: null
   });
+  const [scraperSettings, setScraperSettings] = useState({
+    bet365_rate_limit_seconds: 600
+  });
+  const [showRateLimitWarning, setShowRateLimitWarning] = useState(false);
 
   useEffect(() => {
     loadBotSettings();
