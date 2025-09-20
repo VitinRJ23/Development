@@ -206,6 +206,9 @@ backend:
         - working: true
           agent: "main"
           comment: "Created ScraperSettings model and /api/scraper/settings endpoints (GET/POST) for configuring Bet365 scraper rate limiting. Includes validation warning when rate limit is below 600 seconds, MongoDB persistence, and environment variable updates. Tested via curl and working correctly with proper warning messages for values below 10 minutes."
+        - working: true
+          agent: "testing"
+          comment: "✅ COMPREHENSIVE TESTING COMPLETED: All 6 new scraper settings tests passed (100% success rate). Key findings: 1) GET /api/scraper/settings returns default configuration (600 seconds) when no settings exist, 2) POST /api/scraper/settings with rate limit >= 600 seconds succeeds without warning, 3) POST with rate limit < 600 seconds succeeds but returns proper warning message 'Rate limit abaixo de 10 minutos não é recomendado', 4) Data persistence in MongoDB scraper_settings collection working correctly, 5) Input validation properly handles invalid data types and missing fields, 6) Integration test confirms endpoints work with existing system without breaking functionality. All test scenarios from review request successfully validated."
 
 frontend:
   - task: "Bot Configuration Dashboard"
