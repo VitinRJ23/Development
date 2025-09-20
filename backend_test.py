@@ -368,7 +368,7 @@ class BackendTester:
                     await self.log_test("Live Games Count Endpoint", False, "eligible_games must be a list")
                     return False
                 
-                if data['mode'] not in ['Real', 'Fictício', 'Erro']:
+                if data['mode'] not in ['Real', 'Fictício', 'Erro', 'Multi-API Real']:
                     await self.log_test("Live Games Count Endpoint", False, f"Invalid mode: {data['mode']}")
                     return False
                 
