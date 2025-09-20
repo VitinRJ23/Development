@@ -158,6 +158,11 @@ class MultiAPIFootballManager:
         else:
             apis_status.append("❌ Football-Data.org")
         
+        if self.bet365_enabled:
+            apis_status.append("🎭 Bet365-Scraper")
+        else:
+            apis_status.append("❌ Bet365-Scraper")
+        
         logger.info(f"📊 APIs Status: {' | '.join(apis_status)}")
     
     async def get_live_matches_from_all_sources(self):
