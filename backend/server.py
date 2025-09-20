@@ -1909,6 +1909,11 @@ async def get_api_status():
                     "configured": bool(multi_api.football_data_key),
                     "url": multi_api.football_data_url,
                     "status": "✅ Configurada" if multi_api.football_data_key else "❌ Não configurada"
+                },
+                "Bet365-Scraper": {
+                    "configured": multi_api.bet365_enabled,
+                    "url": "https://www.bet365.com",
+                    "status": "🎭 Habilitado (EXPERIMENTAL)" if multi_api.bet365_enabled else "❌ Desabilitado"
                 }
             },
             "total_configured": sum([
